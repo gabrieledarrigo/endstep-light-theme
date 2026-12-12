@@ -53,6 +53,27 @@ test.describe("Light theme", () => {
     );
     expect(voidColor).toBe("#ede7db");
   });
+
+  test("it gives the prompt keys the paper tone on the game page", async ({
+    page,
+    game,
+  }) => {
+    await page.goto(game.toString());
+
+    await page.getByTestId("game-root").waitFor();
+
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-elt-theme",
+      "light",
+    );
+
+    const keyColor = await page.evaluate(() =>
+      getComputedStyle(document.documentElement)
+        .getPropertyValue("--color-key")
+        .trim(),
+    );
+    expect(keyColor).toBe("#f9f6f1");
+  });
 });
 
 test.describe("Contrast", () => {
