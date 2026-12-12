@@ -17,6 +17,7 @@ import {
   isBlackOrWhite,
   nearestToken,
   parseColour,
+  readTokenNames,
   readTokens,
   sameRgb,
   type Rgba,
@@ -223,11 +224,17 @@ class Mapper {
   private readonly textCandidates: string[];
   private readonly otherCandidates: string[];
   private readonly kept: Rgba[];
+  private readonly lightNames: Set<string>;
 
-  constructor(dark: Map<string, Rgba>, light: Map<string, Rgba>) {
+  constructor(
+    dark: Map<string, Rgba>,
+    light: Map<string, Rgba>,
+    lightNames: Set<string>,
+  ) {
     const candidates = candidateTokens(dark, light);
     this.dark = dark;
     this.light = light;
+    this.lightNames = lightNames;
     this.opaque = [...dark].flatMap(([name, colour]) =>
       colour[3] >= 1 ? [name] : [],
     );
@@ -242,7 +249,7 @@ class Mapper {
   }
 
   hasLightToken(name: string): boolean {
-    return this.light.has(name);
+    return this.light.has(name) || this.lightNames.has(name);
   }
 
   /**
@@ -503,8 +510,13 @@ async function main(): Promise<void> {
   const sheets = await downloadStylesheets(outDir);
   const lightCss = await readFile(LIGHT_CSS, "utf8");
   const dark = readTokens(await readFile(DARK_TOKENS, "utf8"), ":root");
-  const light = readTokens(await readFile(TOKENS_CSS, "utf8"), LIGHT_SELECTOR);
-  const mapper = new Mapper(dark, light);
+  const tokensCss = await readFile(TOKENS_CSS, "utf8");
+  const light = readTokens(tokensCss, LIGHT_SELECTOR);
+  const mapper = new Mapper(
+    dark,
+    light,
+    readTokenNames(tokensCss, LIGHT_SELECTOR),
+  );
   const { overrides, report } = analyse(
     sheets,
     mapper,

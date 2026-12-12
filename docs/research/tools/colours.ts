@@ -188,6 +188,21 @@ export function readTokens(css: string, selector: string): Map<string, Rgba> {
 }
 
 /**
+ * Reads the names of every custom property that the rules with the given selector define, colour or not.
+ */
+export function readTokenNames(css: string, selector: string): Set<string> {
+  const names = new Set<string>();
+  postcss.parse(css).walkRules((rule) => {
+    if (rule.selector === selector) {
+      rule.walkDecls(/^--/, (declaration) => {
+        names.add(declaration.prop);
+      });
+    }
+  });
+  return names;
+}
+
+/**
  * Tokens that are opaque in both themes, change between them, and carry no fixed meaning.
  */
 export function candidateTokens(

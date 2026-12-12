@@ -1,0 +1,2945 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Endstep game UI breakage</title>
+    <meta
+      name="claude:search"
+      content="A review page for a browser extension that gives a card game site a light theme. It lists what the light theme breaks on the site's new game screen, with screenshot pairs of the light theme and the original dark theme for each game state. It ends with the open design questions. Click a screenshot to enlarge it and flip between the two themes."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* layout idea: one reading column of findings, each finding followed by its evidence at full column width */
+      :root {
+        --bg: #f3f5f7;
+        --panel: #ffffff;
+        --ink: #18212b;
+        --muted: #55626f;
+        --line: #d3dae1;
+        --accent: #1f5fa8;
+        --bad: #b3261e;
+        --bad-wash: #fbe9e7;
+        --good: #1d6b3a;
+        --code-bg: #e8edf2;
+        --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+        --font-mono:
+          "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          color-scheme: dark;
+          --bg: #12171d;
+          --panel: #1b222a;
+          --ink: #e6ebf0;
+          --muted: #9aa7b4;
+          --line: #303a45;
+          --accent: #7fb2ea;
+          --bad: #f08a80;
+          --bad-wash: #3a1f1d;
+          --good: #7fcf9a;
+          --code-bg: #252e38;
+        }
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #12171d;
+        --panel: #1b222a;
+        --ink: #e6ebf0;
+        --muted: #9aa7b4;
+        --line: #303a45;
+        --accent: #7fb2ea;
+        --bad: #f08a80;
+        --bad-wash: #3a1f1d;
+        --good: #7fcf9a;
+        --code-bg: #252e38;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 400 16px/1.6 var(--font-body);
+      }
+      main {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 40px 20px 96px;
+        display: flex;
+        flex-direction: column;
+        gap: 56px;
+      }
+      header h1 {
+        font-size: 2rem;
+        line-height: 1.15;
+        margin: 0 0 12px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        text-wrap: balance;
+      }
+      h2 {
+        font-size: 1.35rem;
+        line-height: 1.25;
+        margin: 0;
+        font-weight: 600;
+        text-wrap: balance;
+      }
+      h3 {
+        font-size: 1.05rem;
+        margin: 0;
+        font-weight: 600;
+      }
+      p,
+      ul,
+      ol {
+        margin: 0;
+        max-width: 68ch;
+      }
+      ul,
+      ol {
+        padding-left: 1.2em;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      a {
+        color: var(--accent);
+      }
+      code {
+        font: 400 0.86em var(--font-mono);
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+        overflow-wrap: anywhere;
+      }
+      .lede {
+        font-size: 1.1rem;
+        color: var(--muted);
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        color: var(--muted);
+        font-size: 0.9rem;
+        margin-top: 16px;
+      }
+      .meta b {
+        color: var(--ink);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      section {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .finding {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding-top: 28px;
+        border-top: 1px solid var(--line);
+      }
+      .finding-head {
+        display: flex;
+        gap: 14px;
+        align-items: baseline;
+      }
+      .n {
+        font: 500 0.85rem var(--font-mono);
+        color: var(--bad);
+        background: var(--bad-wash);
+        border-radius: 4px;
+        padding: 2px 8px;
+        flex: none;
+        font-variant-numeric: tabular-nums;
+      }
+      .cause {
+        border-left: 3px solid var(--accent);
+        padding: 2px 0 2px 14px;
+        color: var(--muted);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .cause b {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      nav.toc {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 18px 22px;
+      }
+      nav.toc ol {
+        gap: 4px;
+        max-width: none;
+        columns: 2 320px;
+        display: block;
+      }
+      nav.toc li {
+        break-inside: avoid;
+        padding: 2px 0;
+      }
+      figure {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+      }
+      figcaption {
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      .fnum {
+        font: 500 0.78rem var(--font-mono);
+        color: var(--ink);
+        background: var(--code-bg);
+        border-radius: 4px;
+        padding: 1px 6px;
+        margin-right: 4px;
+      }
+      .pair-imgs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .shot,
+      .cropbtn {
+        all: unset;
+        display: block;
+        position: relative;
+        cursor: zoom-in;
+        border-radius: 6px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        background: var(--panel);
+      }
+      .shot:focus-visible,
+      .cropbtn:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .shot img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .tag {
+        position: absolute;
+        left: 8px;
+        top: 8px;
+        font: 500 0.72rem var(--font-mono);
+        padding: 2px 7px;
+        border-radius: 4px;
+      }
+      .tag-light {
+        background: #18212b;
+        color: #fff;
+      }
+      .tag-dark {
+        background: #fff;
+        color: #18212b;
+      }
+      .crops {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px 14px;
+        align-items: flex-start;
+      }
+      .cropcard {
+        width: min-content;
+      }
+      .cropbtn {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        background: var(--line);
+      }
+      .cropbtn.side {
+        flex-direction: row;
+      }
+      .crop {
+        width: calc(var(--w) * var(--s) * 1px);
+        height: calc(var(--h) * var(--s) * 1px);
+        overflow: hidden;
+        position: relative;
+        flex: none;
+      }
+      .crop img {
+        position: absolute;
+        max-width: none;
+        width: calc(1440px * var(--s));
+        height: auto;
+        left: calc(var(--x) * var(--s) * -1px);
+        top: calc(var(--y) * var(--s) * -1px);
+      }
+      .tracker .cropbtn {
+        flex-direction: row;
+      }
+      .scroll-x {
+        overflow-x: auto;
+        padding-bottom: 4px;
+      }
+      .thumbs {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 16px 12px;
+      }
+      .swatches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .sw {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 8px 12px 8px 8px;
+        background: var(--panel);
+        font-size: 0.88rem;
+      }
+      .sw i {
+        width: 36px;
+        height: 36px;
+        border-radius: 4px;
+        border: 1px solid #0003;
+        flex: none;
+      }
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 0.88rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 7px 12px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        font-weight: 600;
+        color: var(--muted);
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      td.num {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .chip {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border-radius: 3px;
+        border: 1px solid #8886;
+        vertical-align: -2px;
+        margin-right: 6px;
+      }
+      .questions {
+        counter-reset: q;
+        list-style: none;
+        padding: 0;
+        gap: 14px;
+        max-width: none;
+      }
+      .questions li {
+        counter-increment: q;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 16px 20px 16px 62px;
+        position: relative;
+      }
+      .questions li::before {
+        content: "Q" counter(q);
+        position: absolute;
+        left: 18px;
+        top: 16px;
+        font: 500 0.9rem var(--font-mono);
+        color: var(--accent);
+      }
+      .questions h3 {
+        margin-bottom: 4px;
+      }
+      .questions p {
+        color: var(--muted);
+        max-width: 72ch;
+      }
+      .okmark {
+        color: var(--good);
+        font-weight: 600;
+      }
+      dialog {
+        border: 0;
+        padding: 0;
+        background: #0b0f14;
+        color: #e6ebf0;
+        width: min(1480px, 100vw - 16px);
+        max-width: none;
+        max-height: calc(100vh - 16px);
+        border-radius: 8px;
+      }
+      dialog::backdrop {
+        background: #000c;
+      }
+      .lb-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        flex-wrap: wrap;
+      }
+      .lb-title {
+        flex: 1;
+        font-size: 0.9rem;
+        min-width: 12ch;
+      }
+      .lb-bar button {
+        font: 500 0.85rem var(--font-body);
+        color: #e6ebf0;
+        background: #1f2832;
+        border: 1px solid #3a4653;
+        border-radius: 6px;
+        padding: 6px 12px;
+        cursor: pointer;
+      }
+      .lb-bar button[aria-pressed="true"] {
+        background: #e6ebf0;
+        color: #0b0f14;
+        border-color: #e6ebf0;
+      }
+      .lb-bar button:focus-visible {
+        outline: 3px solid #7fb2ea;
+        outline-offset: 2px;
+      }
+      .lb-img {
+        overflow: auto;
+        max-height: calc(100vh - 80px);
+      }
+      .lb-img img {
+        display: block;
+        width: 100%;
+        min-width: 900px;
+        height: auto;
+      }
+      .hint {
+        font-size: 0.8rem;
+        color: #9aa7b4;
+      }
+      @media (max-width: 620px) {
+        .pair-imgs {
+          grid-template-columns: 1fr;
+        }
+        header h1 {
+          font-size: 1.6rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>What the new Endstep game UI breaks in the light theme</h1>
+        <p class="lede">
+          endstep.cc released a new game screen. The extension still switches
+          the site to the light theme, but the game board has dark areas and
+          prompts that nobody can read. The other pages are fine.
+        </p>
+        <div class="meta">
+          <span>Captured <b>11 December 2026</b></span
+          ><span
+            ><b>3</b> guest games against the bot, <b>1</b> live game as a
+            spectator</span
+          ><span><b>37</b> states, each in both themes</span
+          ><span>Extension built from <b>main</b>, no code changed</span>
+        </div>
+      </header>
+
+      <nav class="toc" aria-label="Contents">
+        <ol>
+          <li>
+            <a href="#prompts">Every prompt is a dark panel with dark text</a>
+          </li>
+          <li><a href="#red">The red buttons turn salmon</a></li>
+          <li>
+            <a href="#waiting"
+              >The waiting box and the spectator box are black</a
+            >
+          </li>
+          <li><a href="#popover">The cast-choice popover is dark</a></li>
+          <li><a href="#black-half">The half without the turn is black</a></li>
+          <li>
+            <a href="#wash">The half with the turn has the heavy wash again</a>
+          </li>
+          <li><a href="#frame-tone">The frame tone is gone</a></li>
+          <li><a href="#tracker">Set stops look like unset stops</a></li>
+          <li><a href="#arrange">Arrange mode</a></li>
+          <li><a href="#small">Smaller contrast failures</a></li>
+          <li><a href="#tools">Tests and tools</a></li>
+          <li><a href="#works">What still works</a></li>
+          <li><a href="#questions">Open design questions</a></li>
+          <li><a href="#all">All frames</a></li>
+        </ol>
+      </nav>
+
+      <section aria-labelledby="h-changed">
+        <h2 id="h-changed">What the site changed</h2>
+        <ul>
+          <li>
+            The board is a set of areas that the user can move and resize:
+            plates, log, decision, auto-pass, board, hand, phase tracker, match
+            controls.
+          </li>
+          <li>
+            A new prompt component, <code>.pk-*</code>, replaces the old deck
+            sheet. It reads a new token family, <code>--color-key-*</code>.
+          </li>
+          <li>
+            The battlefield halves use <code>data-board-view="own|other"</code>.
+            The old <code>data-half="self|opp"</code> is gone.
+          </li>
+          <li>
+            The half without the turn is near black on purpose. The half with
+            the turn has a strong wash and a 3px line.
+          </li>
+        </ul>
+        <p>
+          Two of these explain most of the damage: the theme has no light values
+          for the key tokens, and the hand-written board rules target names that
+          no longer exist.
+        </p>
+        <p>
+          Click a frame to enlarge it. In the large view, press <b>L</b> or
+          <b>D</b> to flip between the light theme and the original dark theme.
+        </p>
+      </section>
+
+      <section aria-labelledby="h-broke">
+        <h2 id="h-broke">What broke</h2>
+
+        <article class="finding" id="prompts">
+          <div class="finding-head">
+            <span class="n">01</span>
+            <h3>Every prompt is a dark panel with dark text</h3>
+          </div>
+          <p>
+            The panel is <code>#191510</code> and the title is
+            <code>#3b342d</code>: 1.48:1. Row labels such as "Play first", "Draw
+            first", "Mulligan" and "No blocks" are not readable. "Cancel" and
+            "Don't pay" stay readable because their ink token also kept its
+            dark-theme value.
+          </p>
+          <div class="cause">
+            <p>
+              <b>Cause.</b> <code>tokens.css</code> has none of the 13 new
+              <code>--color-key-*</code> colours, so they keep the dark values.
+              Seven more key tokens are aliases of tokens that the theme does
+              override, so their ink turns dark. Example: the picked state reads
+              <code>--color-text-display</code> as its fill and
+              <code>--color-mana-ink-dark</code> as its ink, which gives dark on
+              dark.
+            </p>
+            <p>
+              All key tokens are on <code>:root</code>. The site has no light
+              variant of the prompt any more.
+            </p>
+          </div>
+          <div class="scroll-x">
+            <div class="crops">
+              <figure class="cropcard" data-frame="01-coin-toss">
+                <button
+                  type="button"
+                  class="cropbtn"
+                  aria-label="Open frame 01"
+                >
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.25"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/01-coin-toss.light.jpg"
+                      alt="Coin toss, light theme, detail"
+                    />
+                  </div>
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.25"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/01-coin-toss.dark.jpg"
+                      alt="Coin toss, original dark theme, detail"
+                    />
+                  </div>
+                </button>
+                <figcaption><span class="fnum">01</span> Coin toss</figcaption>
+              </figure>
+              <figure class="cropcard" data-frame="02-opening-hand">
+                <button
+                  type="button"
+                  class="cropbtn"
+                  aria-label="Open frame 02"
+                >
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.25"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/02-opening-hand.light.jpg"
+                      alt="Opening hand, light theme, detail"
+                    />
+                  </div>
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.25"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/02-opening-hand.dark.jpg"
+                      alt="Opening hand, original dark theme, detail"
+                    />
+                  </div>
+                </button>
+                <figcaption>
+                  <span class="fnum">02</span> Opening hand
+                </figcaption>
+              </figure>
+              <figure class="cropcard" data-frame="03-mulligan">
+                <button
+                  type="button"
+                  class="cropbtn"
+                  aria-label="Open frame 03"
+                >
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.25"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/03-mulligan.light.jpg"
+                      alt="Mulligan, light theme, detail"
+                    />
+                  </div>
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.25"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/03-mulligan.dark.jpg"
+                      alt="Mulligan, original dark theme, detail"
+                    />
+                  </div>
+                </button>
+                <figcaption>
+                  <span class="fnum">03</span> After a mulligan
+                </figcaption>
+              </figure>
+              <figure class="cropcard" data-frame="05-mulligan-card-picked">
+                <button
+                  type="button"
+                  class="cropbtn"
+                  aria-label="Open frame 05"
+                >
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.25"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/05-mulligan-card-picked.light.jpg"
+                      alt="Mulligan card picked, light theme, detail"
+                    />
+                  </div>
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.25"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/05-mulligan-card-picked.dark.jpg"
+                      alt="Mulligan card picked, original dark theme, detail"
+                    />
+                  </div>
+                </button>
+                <figcaption>
+                  <span class="fnum">05</span> Card picked
+                </figcaption>
+              </figure>
+              <figure class="cropcard" data-frame="07-target-prompt">
+                <button
+                  type="button"
+                  class="cropbtn"
+                  aria-label="Open frame 07"
+                >
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.25"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/07-target-prompt.light.jpg"
+                      alt="Target prompt, light theme, detail"
+                    />
+                  </div>
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.25"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/07-target-prompt.dark.jpg"
+                      alt="Target prompt, original dark theme, detail"
+                    />
+                  </div>
+                </button>
+                <figcaption><span class="fnum">07</span> Target</figcaption>
+              </figure>
+              <figure class="cropcard" data-frame="08-mana-payment">
+                <button
+                  type="button"
+                  class="cropbtn"
+                  aria-label="Open frame 08"
+                >
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.25"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/08-mana-payment.light.jpg"
+                      alt="Mana payment, light theme, detail"
+                    />
+                  </div>
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.25"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/08-mana-payment.dark.jpg"
+                      alt="Mana payment, original dark theme, detail"
+                    />
+                  </div>
+                </button>
+                <figcaption>
+                  <span class="fnum">08</span> Mana payment
+                </figcaption>
+              </figure>
+              <figure class="cropcard" data-frame="09-pay-or-decline">
+                <button
+                  type="button"
+                  class="cropbtn"
+                  aria-label="Open frame 09"
+                >
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.25"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/09-pay-or-decline.light.jpg"
+                      alt="Pay or decline, light theme, detail"
+                    />
+                  </div>
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.25"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/09-pay-or-decline.dark.jpg"
+                      alt="Pay or decline, original dark theme, detail"
+                    />
+                  </div>
+                </button>
+                <figcaption>
+                  <span class="fnum">09</span> Pay or decline
+                </figcaption>
+              </figure>
+              <figure class="cropcard" data-frame="12-attackers-picked">
+                <button
+                  type="button"
+                  class="cropbtn"
+                  aria-label="Open frame 12"
+                >
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.25"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/12-attackers-picked.light.jpg"
+                      alt="Attackers picked, light theme, detail"
+                    />
+                  </div>
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.25"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/12-attackers-picked.dark.jpg"
+                      alt="Attackers picked, original dark theme, detail"
+                    />
+                  </div>
+                </button>
+                <figcaption><span class="fnum">12</span> Attackers</figcaption>
+              </figure>
+              <figure class="cropcard" data-frame="14-blockers-prompt-opp-turn">
+                <button
+                  type="button"
+                  class="cropbtn"
+                  aria-label="Open frame 14"
+                >
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.25"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/14-blockers-prompt-opp-turn.light.jpg"
+                      alt="Blockers prompt opp turn, light theme, detail"
+                    />
+                  </div>
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.25"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/14-blockers-prompt-opp-turn.dark.jpg"
+                      alt="Blockers prompt opp turn, original dark theme, detail"
+                    />
+                  </div>
+                </button>
+                <figcaption><span class="fnum">14</span> Blockers</figcaption>
+              </figure>
+            </div>
+          </div>
+          <figure class="pair" data-frame="01-coin-toss">
+            <div class="pair-imgs">
+              <button
+                type="button"
+                class="shot"
+                data-theme-shot="light"
+                aria-label="Open frame 01, light theme"
+              >
+                <img
+                  loading="lazy"
+                  src="img/01-coin-toss.light.jpg"
+                  alt="Coin toss, light theme with the extension on"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-light">Light theme</span></button
+              ><button
+                type="button"
+                class="shot"
+                data-theme-shot="dark"
+                aria-label="Open frame 01, original dark theme"
+              >
+                <img
+                  loading="lazy"
+                  src="img/01-coin-toss.dark.jpg"
+                  alt="Coin toss, original dark theme"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-dark">Original dark</span>
+              </button>
+            </div>
+            <figcaption>
+              <span class="fnum">Frame 01</span> Coin toss. The first screen of
+              every game
+            </figcaption>
+          </figure>
+          <figure class="pair" data-frame="07-target-prompt">
+            <div class="pair-imgs">
+              <button
+                type="button"
+                class="shot"
+                data-theme-shot="light"
+                aria-label="Open frame 07, light theme"
+              >
+                <img
+                  loading="lazy"
+                  src="img/07-target-prompt.light.jpg"
+                  alt="Target prompt, light theme with the extension on"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-light">Light theme</span></button
+              ><button
+                type="button"
+                class="shot"
+                data-theme-shot="dark"
+                aria-label="Open frame 07, original dark theme"
+              >
+                <img
+                  loading="lazy"
+                  src="img/07-target-prompt.dark.jpg"
+                  alt="Target prompt, original dark theme"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-dark">Original dark</span>
+              </button>
+            </div>
+            <figcaption>
+              <span class="fnum">Frame 07</span> Target prompt
+            </figcaption>
+          </figure>
+        </article>
+
+        <article class="finding" id="red">
+          <div class="finding-head">
+            <span class="n">02</span>
+            <h3>The red buttons turn salmon</h3>
+          </div>
+          <p>
+            "Keep 7" and "Done" mix their red with <code>--color-void</code>,
+            which is light in the theme. The result is <code>#de6555</code> with
+            ink at 3.55:1 and a key cap at 2.98:1.
+          </p>
+          <figure class="pair" data-frame="12-attackers-picked">
+            <div class="pair-imgs">
+              <button
+                type="button"
+                class="shot"
+                data-theme-shot="light"
+                aria-label="Open frame 12, light theme"
+              >
+                <img
+                  loading="lazy"
+                  src="img/12-attackers-picked.light.jpg"
+                  alt="Attackers picked, light theme with the extension on"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-light">Light theme</span></button
+              ><button
+                type="button"
+                class="shot"
+                data-theme-shot="dark"
+                aria-label="Open frame 12, original dark theme"
+              >
+                <img
+                  loading="lazy"
+                  src="img/12-attackers-picked.dark.jpg"
+                  alt="Attackers picked, original dark theme"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-dark">Original dark</span>
+              </button>
+            </div>
+            <figcaption>
+              <span class="fnum">Frame 12</span> Attackers picked
+            </figcaption>
+          </figure>
+        </article>
+
+        <article class="finding" id="waiting">
+          <div class="finding-head">
+            <span class="n">03</span>
+            <h3>The waiting box and the spectator box are black</h3>
+          </div>
+          <p>
+            When the player waits, the decision area shows a recessed box in
+            <code>--color-key-well</code> (<code>#100d08</code>) with dim text.
+            The spectator view uses the same box: Cycle, Leave and the two Ask
+            buttons are grey on black (1.86:1). Player names are blurred in the
+            spectator frame.
+          </p>
+          <div class="scroll-x">
+            <div class="crops">
+              <figure
+                class="cropcard"
+                data-frame="21-pass-until-dialog-and-waiting-box"
+              >
+                <button
+                  type="button"
+                  class="cropbtn"
+                  aria-label="Open frame 21"
+                >
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 672; --w: 208; --h: 100; --s: 1.6"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/21-pass-until-dialog-and-waiting-box.light.jpg"
+                      alt="Pass until dialog and waiting box, light theme, detail"
+                    />
+                  </div>
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 672; --w: 208; --h: 100; --s: 1.6"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/21-pass-until-dialog-and-waiting-box.dark.jpg"
+                      alt="Pass until dialog and waiting box, original dark theme, detail"
+                    />
+                  </div>
+                </button>
+                <figcaption>
+                  <span class="fnum">21</span> Waiting box under the confirm
+                  dialog
+                </figcaption>
+              </figure>
+              <figure class="cropcard" data-frame="26-spectator">
+                <button
+                  type="button"
+                  class="cropbtn"
+                  aria-label="Open frame 26"
+                >
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 650; --w: 208; --h: 120; --s: 1.6"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/26-spectator.light.jpg"
+                      alt="Spectator, light theme, detail"
+                    />
+                  </div>
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 650; --w: 208; --h: 120; --s: 1.6"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/26-spectator.dark.jpg"
+                      alt="Spectator, original dark theme, detail"
+                    />
+                  </div>
+                </button>
+                <figcaption>
+                  <span class="fnum">26</span> Spectating box
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+          <figure class="pair" data-frame="26-spectator">
+            <div class="pair-imgs">
+              <button
+                type="button"
+                class="shot"
+                data-theme-shot="light"
+                aria-label="Open frame 26, light theme"
+              >
+                <img
+                  loading="lazy"
+                  src="img/26-spectator.light.jpg"
+                  alt="Spectator, light theme with the extension on"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-light">Light theme</span></button
+              ><button
+                type="button"
+                class="shot"
+                data-theme-shot="dark"
+                aria-label="Open frame 26, original dark theme"
+              >
+                <img
+                  loading="lazy"
+                  src="img/26-spectator.dark.jpg"
+                  alt="Spectator, original dark theme"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-dark">Original dark</span>
+              </button>
+            </div>
+            <figcaption>
+              <span class="fnum">Frame 26</span> Spectator
+            </figcaption>
+          </figure>
+        </article>
+
+        <article class="finding" id="popover">
+          <div class="finding-head">
+            <span class="n">04</span>
+            <h3>The cast-choice popover is dark</h3>
+          </div>
+          <p>
+            A card with two ways to cast it opens a small menu next to the hand.
+            Here it is Zurgo Bellstriker: cast, or Dash. Same cause as item 01.
+          </p>
+          <figure class="pair" data-frame="10-cast-choice-popover">
+            <div class="pair-imgs">
+              <button
+                type="button"
+                class="shot"
+                data-theme-shot="light"
+                aria-label="Open frame 10, light theme"
+              >
+                <img
+                  loading="lazy"
+                  src="img/10-cast-choice-popover.light.jpg"
+                  alt="Cast choice popover, light theme with the extension on"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-light">Light theme</span></button
+              ><button
+                type="button"
+                class="shot"
+                data-theme-shot="dark"
+                aria-label="Open frame 10, original dark theme"
+              >
+                <img
+                  loading="lazy"
+                  src="img/10-cast-choice-popover.dark.jpg"
+                  alt="Cast choice popover, original dark theme"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-dark">Original dark</span>
+              </button>
+            </div>
+            <figcaption>
+              <span class="fnum">Frame 10</span> Cast choice popover
+            </figcaption>
+          </figure>
+        </article>
+
+        <article class="finding" id="black-half">
+          <div class="finding-head">
+            <span class="n">05</span>
+            <h3>The half without the turn is black</h3>
+          </div>
+          <p>
+            The site now paints the half without the turn in
+            <code>#020305</code> or <code>#050203</code>, as fixed colours. "The
+            battlefield is empty." is 2.64:1 on it. The floating log and the
+            stack panel sit on the black half.
+          </p>
+          <div class="cause">
+            <p>
+              <b>Cause.</b> New site rules on
+              <code>[data-turn][data-board-view]</code> with literal colours.
+              The theme has no rule for them yet. The generator tool already
+              proposes one (table tone).
+            </p>
+          </div>
+          <figure class="pair" data-frame="06-your-turn-priority">
+            <div class="pair-imgs">
+              <button
+                type="button"
+                class="shot"
+                data-theme-shot="light"
+                aria-label="Open frame 06, light theme"
+              >
+                <img
+                  loading="lazy"
+                  src="img/06-your-turn-priority.light.jpg"
+                  alt="Your turn priority, light theme with the extension on"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-light">Light theme</span></button
+              ><button
+                type="button"
+                class="shot"
+                data-theme-shot="dark"
+                aria-label="Open frame 06, original dark theme"
+              >
+                <img
+                  loading="lazy"
+                  src="img/06-your-turn-priority.dark.jpg"
+                  alt="Your turn priority, original dark theme"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-dark">Original dark</span>
+              </button>
+            </div>
+            <figcaption>
+              <span class="fnum">Frame 06</span> Your turn priority
+            </figcaption>
+          </figure>
+          <figure class="pair" data-frame="18-opp-turn-low-life">
+            <div class="pair-imgs">
+              <button
+                type="button"
+                class="shot"
+                data-theme-shot="light"
+                aria-label="Open frame 18, light theme"
+              >
+                <img
+                  loading="lazy"
+                  src="img/18-opp-turn-low-life.light.jpg"
+                  alt="Opp turn low life, light theme with the extension on"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-light">Light theme</span></button
+              ><button
+                type="button"
+                class="shot"
+                data-theme-shot="dark"
+                aria-label="Open frame 18, original dark theme"
+              >
+                <img
+                  loading="lazy"
+                  src="img/18-opp-turn-low-life.dark.jpg"
+                  alt="Opp turn low life, original dark theme"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-dark">Original dark</span>
+              </button>
+            </div>
+            <figcaption>
+              <span class="fnum">Frame 18</span> Opp turn low life. Opponent
+              turn: your half is the black one
+            </figcaption>
+          </figure>
+        </article>
+
+        <article class="finding" id="wash">
+          <div class="finding-head">
+            <span class="n">06</span>
+            <h3>The half with the turn has the heavy wash again</h3>
+          </div>
+          <p>
+            Gold on your turn, steel blue on the opponent turn. In November the
+            decision was a 3px line and no wash. Those rules target
+            <code>[data-turn][data-half]</code> and match nothing now.
+          </p>
+          <figure class="pair" data-frame="13-attack-declared">
+            <div class="pair-imgs">
+              <button
+                type="button"
+                class="shot"
+                data-theme-shot="light"
+                aria-label="Open frame 13, light theme"
+              >
+                <img
+                  loading="lazy"
+                  src="img/13-attack-declared.light.jpg"
+                  alt="Attack declared, light theme with the extension on"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-light">Light theme</span></button
+              ><button
+                type="button"
+                class="shot"
+                data-theme-shot="dark"
+                aria-label="Open frame 13, original dark theme"
+              >
+                <img
+                  loading="lazy"
+                  src="img/13-attack-declared.dark.jpg"
+                  alt="Attack declared, original dark theme"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-dark">Original dark</span>
+              </button>
+            </div>
+            <figcaption>
+              <span class="fnum">Frame 13</span> Attack declared. Your turn,
+              attack declared. The attack frames and arrows are fine
+            </figcaption>
+          </figure>
+          <figure class="pair" data-frame="15-opp-turn-spell-on-stack">
+            <div class="pair-imgs">
+              <button
+                type="button"
+                class="shot"
+                data-theme-shot="light"
+                aria-label="Open frame 15, light theme"
+              >
+                <img
+                  loading="lazy"
+                  src="img/15-opp-turn-spell-on-stack.light.jpg"
+                  alt="Opp turn spell on stack, light theme with the extension on"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-light">Light theme</span></button
+              ><button
+                type="button"
+                class="shot"
+                data-theme-shot="dark"
+                aria-label="Open frame 15, original dark theme"
+              >
+                <img
+                  loading="lazy"
+                  src="img/15-opp-turn-spell-on-stack.dark.jpg"
+                  alt="Opp turn spell on stack, original dark theme"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-dark">Original dark</span>
+              </button>
+            </div>
+            <figcaption>
+              <span class="fnum">Frame 15</span> Opp turn spell on stack
+            </figcaption>
+          </figure>
+        </article>
+
+        <article class="finding" id="frame-tone">
+          <div class="finding-head">
+            <span class="n">07</span>
+            <h3>The frame tone is gone</h3>
+          </div>
+          <p>
+            Every area is now a <code>.wr-leaf--panel</code> with
+            <code>background: var(--color-surface)</code>. The side panels show
+            the card tone, lighter than the table. In November the rails were
+            one step deeper than the table. <code>.wr-game-grid</code> is gone
+            too, so controls on the board no longer take the table tone.
+          </p>
+          <div class="swatches">
+            <div class="sw">
+              <i style="background: #f9f6f1"></i
+              ><span>Side panels now<br /><code>#f9f6f1</code> card tone</span>
+            </div>
+            <div class="sw">
+              <i style="background: #ede7db"></i
+              ><span>Table<br /><code>#ede7db</code></span>
+            </div>
+            <div class="sw">
+              <i style="background: #e5dfd3"></i
+              ><span
+                >Frame tone, November<br /><code>#e5dfd3</code> hand tray and
+                stack only</span
+              >
+            </div>
+          </div>
+        </article>
+
+        <article class="finding" id="tracker">
+          <div class="finding-head">
+            <span class="n">08</span>
+            <h3>Set stops look like unset stops in the phase tracker</h3>
+          </div>
+          <p>
+            In the dark theme a set stop is a gold or steel gradient. In the
+            light theme the set half and the unset half differ by a small shade.
+            The corner marks of the current phase are almost invisible on the
+            opponent turn.
+          </p>
+          <div class="cause">
+            <p>
+              <b>Probable cause.</b> The theme rule for the blade face has a
+              higher specificity than the site rule for <code>.is-set</code>.
+              The implementation session must confirm it.
+            </p>
+            <p>
+              In the second crop the current tile is empty in the light frame.
+              That frame was possibly caught during the glide animation. Check
+              it again before a fix.
+            </p>
+          </div>
+          <div class="scroll-x">
+            <div class="crops tracker">
+              <figure
+                class="cropcard"
+                data-frame="19-phase-stops-hover-your-half"
+              >
+                <button
+                  type="button"
+                  class="cropbtn"
+                  aria-label="Open frame 19"
+                >
+                  <div
+                    class="crop"
+                    style="--x: 1284; --y: 0; --w: 156; --h: 570; --s: 1.15"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/19-phase-stops-hover-your-half.light.jpg"
+                      alt="Phase stops hover your half, light theme, detail"
+                    />
+                  </div>
+                  <div
+                    class="crop"
+                    style="--x: 1284; --y: 0; --w: 156; --h: 570; --s: 1.15"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/19-phase-stops-hover-your-half.dark.jpg"
+                      alt="Phase stops hover your half, original dark theme, detail"
+                    />
+                  </div>
+                </button>
+                <figcaption>
+                  <span class="fnum">19</span> Opponent turn. The default stops,
+                  plus two added by hand: Upkeep for you, Draw for the opponent
+                </figcaption>
+              </figure>
+              <figure class="cropcard" data-frame="14-blockers-prompt-opp-turn">
+                <button
+                  type="button"
+                  class="cropbtn"
+                  aria-label="Open frame 14"
+                >
+                  <div
+                    class="crop"
+                    style="--x: 1284; --y: 0; --w: 156; --h: 570; --s: 1.15"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/14-blockers-prompt-opp-turn.light.jpg"
+                      alt="Blockers prompt opp turn, light theme, detail"
+                    />
+                  </div>
+                  <div
+                    class="crop"
+                    style="--x: 1284; --y: 0; --w: 156; --h: 570; --s: 1.15"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/14-blockers-prompt-opp-turn.dark.jpg"
+                      alt="Blockers prompt opp turn, original dark theme, detail"
+                    />
+                  </div>
+                </button>
+                <figcaption>
+                  <span class="fnum">14</span> Opponent turn, Blockers is the
+                  current phase
+                </figcaption>
+              </figure>
+              <figure class="cropcard" data-frame="06-your-turn-priority">
+                <button
+                  type="button"
+                  class="cropbtn"
+                  aria-label="Open frame 06"
+                >
+                  <div
+                    class="crop"
+                    style="--x: 1284; --y: 0; --w: 156; --h: 570; --s: 1.15"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/06-your-turn-priority.light.jpg"
+                      alt="Your turn priority, light theme, detail"
+                    />
+                  </div>
+                  <div
+                    class="crop"
+                    style="--x: 1284; --y: 0; --w: 156; --h: 570; --s: 1.15"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/06-your-turn-priority.dark.jpg"
+                      alt="Your turn priority, original dark theme, detail"
+                    />
+                  </div>
+                </button>
+                <figcaption>
+                  <span class="fnum">06</span> Your turn, Main 1 is the current
+                  phase
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+        </article>
+
+        <article class="finding" id="arrange">
+          <div class="finding-head">
+            <span class="n">09</span>
+            <h3>Arrange mode</h3>
+          </div>
+          <p>
+            The user can now move every area. In arrange mode the area labels
+            are dark ink on a black pill (1.39:1), and "Done" is pale amber on
+            light (1.49:1). The "Undo" link in the notice after a move has the
+            same amber. After a move the panels keep their colours, so the
+            layout itself has no problem.
+          </p>
+          <figure class="pair" data-frame="23-arrange-mode">
+            <div class="pair-imgs">
+              <button
+                type="button"
+                class="shot"
+                data-theme-shot="light"
+                aria-label="Open frame 23, light theme"
+              >
+                <img
+                  loading="lazy"
+                  src="img/23-arrange-mode.light.jpg"
+                  alt="Arrange mode, light theme with the extension on"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-light">Light theme</span></button
+              ><button
+                type="button"
+                class="shot"
+                data-theme-shot="dark"
+                aria-label="Open frame 23, original dark theme"
+              >
+                <img
+                  loading="lazy"
+                  src="img/23-arrange-mode.dark.jpg"
+                  alt="Arrange mode, original dark theme"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-dark">Original dark</span>
+              </button>
+            </div>
+            <figcaption>
+              <span class="fnum">Frame 23</span> Arrange mode
+            </figcaption>
+          </figure>
+          <figure class="pair" data-frame="25-layout-rearranged">
+            <div class="pair-imgs">
+              <button
+                type="button"
+                class="shot"
+                data-theme-shot="light"
+                aria-label="Open frame 25, light theme"
+              >
+                <img
+                  loading="lazy"
+                  src="img/25-layout-rearranged.light.jpg"
+                  alt="Layout rearranged, light theme with the extension on"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-light">Light theme</span></button
+              ><button
+                type="button"
+                class="shot"
+                data-theme-shot="dark"
+                aria-label="Open frame 25, original dark theme"
+              >
+                <img
+                  loading="lazy"
+                  src="img/25-layout-rearranged.dark.jpg"
+                  alt="Layout rearranged, original dark theme"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-dark">Original dark</span>
+              </button>
+            </div>
+            <figcaption>
+              <span class="fnum">Frame 25</span> Layout rearranged. The phase
+              tracker moved to the left of the board
+            </figcaption>
+          </figure>
+        </article>
+
+        <article class="finding" id="small">
+          <div class="finding-head">
+            <span class="n">10</span>
+            <h3>Smaller contrast failures</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Where</th>
+                  <th>Colours</th>
+                  <th>Ratio</th>
+                  <th>Note</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Damage chip in the log</td>
+                  <td>
+                    <span class="chip" style="background: #da4433"></span
+                    ><code>#da4433</code> on
+                    <span class="chip" style="background: #f0e0d9"></span
+                    ><code>#f0e0d9</code>
+                  </td>
+                  <td class="num">3.37 and 2.88</td>
+                  <td>In 11 states</td>
+                </tr>
+                <tr>
+                  <td>Damage line in the log</td>
+                  <td>
+                    <span class="chip" style="background: #da4433"></span
+                    ><code>#da4433</code> on
+                    <span class="chip" style="background: #f9f6f1"></span
+                    ><code>#f9f6f1</code>
+                  </td>
+                  <td class="num">4.01</td>
+                  <td>The panel is lighter than in November</td>
+                </tr>
+                <tr>
+                  <td>"Concede" in the concede dialog</td>
+                  <td>
+                    <span class="chip" style="background: #2d2114"></span
+                    ><code>#2d2114</code> on
+                    <span class="chip" style="background: #c92324"></span
+                    ><code>#c92324</code>
+                  </td>
+                  <td class="num">2.79</td>
+                  <td>Possibly older than this release</td>
+                </tr>
+                <tr>
+                  <td>"size" label in the board menu</td>
+                  <td>
+                    <span class="chip" style="background: #8f8981"></span
+                    ><code>#8f8981</code> on
+                    <span class="chip" style="background: #e2ddd4"></span
+                    ><code>#e2ddd4</code>
+                  </td>
+                  <td class="num">2.56</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>Hidden card label, spectator view</td>
+                  <td>
+                    <span class="chip" style="background: #827c73"></span
+                    ><code>#827c73</code> on
+                    <span class="chip" style="background: #d1ccc3"></span
+                    ><code>#d1ccc3</code>
+                  </td>
+                  <td class="num">2.58</td>
+                  <td>Known since November</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="scroll-x">
+            <div class="crops">
+              <figure class="cropcard" data-frame="15-opp-turn-spell-on-stack">
+                <button
+                  type="button"
+                  class="cropbtn"
+                  aria-label="Open frame 15"
+                >
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 160; --w: 208; --h: 235; --s: 1.5"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/15-opp-turn-spell-on-stack.light.jpg"
+                      alt="Opp turn spell on stack, light theme, detail"
+                    />
+                  </div>
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 160; --w: 208; --h: 235; --s: 1.5"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/15-opp-turn-spell-on-stack.dark.jpg"
+                      alt="Opp turn spell on stack, original dark theme, detail"
+                    />
+                  </div>
+                </button>
+                <figcaption>
+                  <span class="fnum">15</span> Damage chips in the log
+                </figcaption>
+              </figure>
+              <figure class="cropcard" data-frame="36-concede-dialog">
+                <button
+                  type="button"
+                  class="cropbtn"
+                  aria-label="Open frame 36"
+                >
+                  <div
+                    class="crop"
+                    style="--x: 520; --y: 340; --w: 400; --h: 200; --s: 1.2"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/36-concede-dialog.light.jpg"
+                      alt="Concede dialog, light theme, detail"
+                    />
+                  </div>
+                  <div
+                    class="crop"
+                    style="--x: 520; --y: 340; --w: 400; --h: 200; --s: 1.2"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/36-concede-dialog.dark.jpg"
+                      alt="Concede dialog, original dark theme, detail"
+                    />
+                  </div>
+                </button>
+                <figcaption>
+                  <span class="fnum">36</span> Concede dialog
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+        </article>
+
+        <article class="finding" id="tools">
+          <div class="finding-head">
+            <span class="n">11</span>
+            <h3>Tests and tools</h3>
+          </div>
+          <ul>
+            <li>
+              End-to-end tests: 7 of 8 pass. The game page contrast test fails
+              on the prompt title (1.48:1). The page object still plays a game.
+            </li>
+            <li>
+              axe sees a small part of the damage: 1 to 6 violations per prompt
+              frame, and nothing for the black half.
+            </li>
+            <li>
+              <code>site-colors.ts</code>, report mode: 26 new rules to
+              generate, 26 generated rules that match nothing, 3 changed.
+            </li>
+            <li>
+              <code>inline-colors.ts</code>, report mode: no new inline colour.
+              4 map entries are no longer on the site.
+            </li>
+            <li>
+              <code>docs/research/original-palette.css</code> is out of date: 18
+              new colour and shadow tokens, and 9 names that the site CSS does
+              not define any more.
+            </li>
+            <li>
+              Hand-written rules that match nothing: <code>.wr-game-grid</code>,
+              <code>[data-half]</code>, <code>.wr-ds-active</code> and its
+              banner rules, <code>[data-player-anchor]</code>, three Tailwind
+              text classes.
+            </li>
+          </ul>
+          <h3>The new key tokens</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Token</th>
+                  <th>Dark value</th>
+                  <th>Role</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>--color-key-panel</code></td>
+                  <td>
+                    <span class="chip" style="background: #191510"></span
+                    ><code>#191510</code>
+                  </td>
+                  <td>Prompt panel, popover panel</td>
+                </tr>
+                <tr>
+                  <td><code>--color-key-well</code></td>
+                  <td>
+                    <span class="chip" style="background: #100d08"></span
+                    ><code>#100d08</code>
+                  </td>
+                  <td>Waiting box, fields, tally pill</td>
+                </tr>
+                <tr>
+                  <td><code>--color-key</code></td>
+                  <td>
+                    <span class="chip" style="background: #2a2318"></span
+                    ><code>#2a2318</code>
+                  </td>
+                  <td>Default key and row</td>
+                </tr>
+                <tr>
+                  <td><code>--color-key-hover</code></td>
+                  <td>
+                    <span class="chip" style="background: #352c1e"></span
+                    ><code>#352c1e</code>
+                  </td>
+                  <td>Hover of the default key</td>
+                </tr>
+                <tr>
+                  <td><code>--color-key-emph</code></td>
+                  <td>
+                    <span class="chip" style="background: #3a3022"></span
+                    ><code>#3a3022</code>
+                  </td>
+                  <td>Emphasised row ("Play first")</td>
+                </tr>
+                <tr>
+                  <td><code>--color-key-emph-hover</code></td>
+                  <td>
+                    <span class="chip" style="background: #44392a"></span
+                    ><code>#44392a</code>
+                  </td>
+                  <td>Its hover</td>
+                </tr>
+                <tr>
+                  <td><code>--color-key-lit-hover</code></td>
+                  <td>
+                    <span class="chip" style="background: #f0e3bd"></span
+                    ><code>#f0e3bd</code>
+                  </td>
+                  <td>Hover of a picked key</td>
+                </tr>
+                <tr>
+                  <td><code>--color-key-lit-soft</code></td>
+                  <td>
+                    <span class="chip" style="background: #4a3c22"></span
+                    ><code>#4a3c22</code>
+                  </td>
+                  <td>Detail text on a picked row</td>
+                </tr>
+                <tr>
+                  <td><code>--color-key-ring</code></td>
+                  <td>
+                    <span class="chip" style="background: #8f7e5c"></span
+                    ><code>#8f7e5c</code>
+                  </td>
+                  <td>Check box and tally borders</td>
+                </tr>
+                <tr>
+                  <td><code>--color-key-ink-soft</code></td>
+                  <td>
+                    <span class="chip" style="background: #e6dcc4"></span
+                    ><code>#e6dcc4</code>
+                  </td>
+                  <td>Question text, key label</td>
+                </tr>
+                <tr>
+                  <td><code>--color-key-cap-ink</code></td>
+                  <td>
+                    <span class="chip" style="background: #c4b699"></span
+                    ><code>#c4b699</code>
+                  </td>
+                  <td>Key cap text</td>
+                </tr>
+                <tr>
+                  <td><code>--color-key-source</code></td>
+                  <td>
+                    <span class="chip" style="background: #221c14"></span
+                    ><code>#221c14</code>
+                  </td>
+                  <td>Source strip</td>
+                </tr>
+                <tr>
+                  <td><code>--color-key-gold-down</code></td>
+                  <td>
+                    <span class="chip" style="background: #a87c2c"></span
+                    ><code>#a87c2c</code>
+                  </td>
+                  <td>Gold primary after a press</td>
+                </tr>
+                <tr>
+                  <td><code>--color-stop-opp-ink</code></td>
+                  <td>
+                    <span class="chip" style="background: #8fb0db"></span
+                    ><code>#8fb0db</code>
+                  </td>
+                  <td>Opponent step text in the compact tracker</td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>--color-key-ink</code>, <code>-lit</code>,
+                    <code>-lit-ink</code>
+                  </td>
+                  <td>aliases</td>
+                  <td>
+                    Read <code>--color-text-primary</code>,
+                    <code>--color-text-display</code>,
+                    <code>--color-mana-ink-dark</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>--color-key-red</code>, <code>-combat</code> and
+                    hovers
+                  </td>
+                  <td>mixes</td>
+                  <td>
+                    Mix <code>--color-error</code> or
+                    <code>--color-combat-attack</code> with
+                    <code>--color-void</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>--shadow-key-edge</code>, <code>-edge-down</code>,
+                    <code>-lift</code>
+                  </td>
+                  <td>black, 42% to 45%</td>
+                  <td>Key edges and panel lift</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section aria-labelledby="works">
+        <h2 id="works">What still works</h2>
+        <p>
+          <span class="okmark">No change needed</span> for: pass priority,
+          auto-pass and hold priority; plates and life totals; the log; cards,
+          hand tray, stack panel, target arrow, attack frames; the zone viewers
+          and the reveals panel; the board menu and its dialogs; the confirm,
+          concede and end screens; home, lobby and deck builder.
+        </p>
+        <div class="thumbs">
+          <figure class="thumb" data-frame="17-stack-item-inspect">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 17"
+            >
+              <img
+                loading="lazy"
+                src="img/17-stack-item-inspect.light.jpg"
+                alt="Stack item inspect, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">17</span> Stack item inspect
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="22-hold-priority-on">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 22"
+            >
+              <img
+                loading="lazy"
+                src="img/22-hold-priority-on.light.jpg"
+                alt="Hold priority on, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">22</span> Hold priority on
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="27-log-open">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 27"
+            >
+              <img
+                loading="lazy"
+                src="img/27-log-open.light.jpg"
+                alt="Log open, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">27</span> Log open</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="28-reveals-panel">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 28"
+            >
+              <img
+                loading="lazy"
+                src="img/28-reveals-panel.light.jpg"
+                alt="Reveals panel, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">28</span> Reveals panel</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="29-graveyard-viewer">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 29"
+            >
+              <img
+                loading="lazy"
+                src="img/29-graveyard-viewer.light.jpg"
+                alt="Graveyard viewer, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">29</span> Graveyard viewer
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="30-exile-viewer">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 30"
+            >
+              <img
+                loading="lazy"
+                src="img/30-exile-viewer.light.jpg"
+                alt="Exile viewer, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">30</span> Exile viewer</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="31-board-menu">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 31"
+            >
+              <img
+                loading="lazy"
+                src="img/31-board-menu.light.jpg"
+                alt="Board menu, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">31</span> Board menu</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="32-settings">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 32"
+            >
+              <img
+                loading="lazy"
+                src="img/32-settings.light.jpg"
+                alt="Settings, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">32</span> Settings</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="33-auto-yields">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 33"
+            >
+              <img
+                loading="lazy"
+                src="img/33-auto-yields.light.jpg"
+                alt="Auto yields, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">33</span> Auto yields</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="34-keyboard-shortcuts">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 34"
+            >
+              <img
+                loading="lazy"
+                src="img/34-keyboard-shortcuts.light.jpg"
+                alt="Keyboard shortcuts, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">34</span> Keyboard shortcuts
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="35-decklist">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 35"
+            >
+              <img
+                loading="lazy"
+                src="img/35-decklist.light.jpg"
+                alt="Decklist, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">35</span> Decklist</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="36-concede-dialog">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 36"
+            >
+              <img
+                loading="lazy"
+                src="img/36-concede-dialog.light.jpg"
+                alt="Concede dialog, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">36</span> Concede dialog</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="37-defeat">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 37"
+            >
+              <img
+                loading="lazy"
+                src="img/37-defeat.light.jpg"
+                alt="Defeat, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">37</span> Defeat</figcaption>
+          </figure>
+        </div>
+        <h3>Not captured</h3>
+        <ul>
+          <li>
+            Victory. All three games ended in defeat. The end screen is the same
+            component.
+          </li>
+          <li>
+            Discard to hand size, first strike, a blocked attack with damage,
+            two or more items on the stack.
+          </li>
+          <li>Library viewer, card context menu, keywords panel, chat open.</li>
+          <li>
+            The "Get notified" toast and the announcement banner on the game
+            page.
+          </li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="questions">
+        <h2 id="questions">Open design questions</h2>
+        <ol class="questions">
+          <li>
+            <h3>Prompt panel</h3>
+            <p>
+              The site has no light prompt any more. Keep the November sand
+              panel (<code>#ecdcbd</code>) for the new prompt, or use the card
+              tone, or the table tone?
+            </p>
+          </li>
+          <li>
+            <h3>Prompt buttons</h3>
+            <p>
+              Six variants need a light value: default row, emphasised row, gold
+              primary, red Keep, red Done, picked. A start to react to: gold
+              primary as the site's gold button; picked as the chosen tone with
+              its edge; the two reds from the error and attack colours with
+              white ink; default rows one step deeper than the panel.
+            </p>
+          </li>
+          <li>
+            <h3>Waiting box</h3>
+            <p>A recessed well in the frame tone, or no box at all?</p>
+          </li>
+          <li>
+            <h3>The half without the turn</h3>
+            <p>
+              The site makes it dark to show who has the turn. Keep both halves
+              in the table tone and show the turn with the 3px line only, as in
+              November? Or dim the half without the turn by one step?
+            </p>
+          </li>
+          <li>
+            <h3>Frame tone</h3>
+            <p>
+              The user can move every area now. Do all panel areas take the
+              frame tone <code>#e5dfd3</code>, wherever they are?
+            </p>
+          </li>
+          <li>
+            <h3>Set stops in the tracker</h3>
+            <p>
+              Confirm: gold for you, steel for the opponent, clearly stronger
+              than the sand and brown halves.
+            </p>
+          </li>
+          <li>
+            <h3>Arrange mode</h3>
+            <p>
+              Area labels on a light theme: dark pill with light text as the
+              site does, or light pill with dark text? Which scrim colour?
+            </p>
+          </li>
+          <li>
+            <h3>Damage chip in the log</h3>
+            <p>Deeper red text on the pink chip, or white ink on red?</p>
+          </li>
+        </ol>
+      </section>
+
+      <section aria-labelledby="all">
+        <h2 id="all">All frames</h2>
+        <p>
+          37 states in play order. Each opens in the light theme. Press
+          <b>D</b> for the original dark theme.
+        </p>
+        <div class="thumbs">
+          <figure class="thumb" data-frame="01-coin-toss">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 01"
+            >
+              <img
+                loading="lazy"
+                src="img/01-coin-toss.light.jpg"
+                alt="Coin toss, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">01</span> Coin toss</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="02-opening-hand">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 02"
+            >
+              <img
+                loading="lazy"
+                src="img/02-opening-hand.light.jpg"
+                alt="Opening hand, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">02</span> Opening hand</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="03-mulligan">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 03"
+            >
+              <img
+                loading="lazy"
+                src="img/03-mulligan.light.jpg"
+                alt="Mulligan, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">03</span> Mulligan</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="04-mulligan-put-back">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 04"
+            >
+              <img
+                loading="lazy"
+                src="img/04-mulligan-put-back.light.jpg"
+                alt="Mulligan put back, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">04</span> Mulligan put back
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="05-mulligan-card-picked">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 05"
+            >
+              <img
+                loading="lazy"
+                src="img/05-mulligan-card-picked.light.jpg"
+                alt="Mulligan card picked, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">05</span> Mulligan card picked
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="06-your-turn-priority">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 06"
+            >
+              <img
+                loading="lazy"
+                src="img/06-your-turn-priority.light.jpg"
+                alt="Your turn priority, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">06</span> Your turn priority
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="07-target-prompt">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 07"
+            >
+              <img
+                loading="lazy"
+                src="img/07-target-prompt.light.jpg"
+                alt="Target prompt, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">07</span> Target prompt</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="08-mana-payment">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 08"
+            >
+              <img
+                loading="lazy"
+                src="img/08-mana-payment.light.jpg"
+                alt="Mana payment, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">08</span> Mana payment</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="09-pay-or-decline">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 09"
+            >
+              <img
+                loading="lazy"
+                src="img/09-pay-or-decline.light.jpg"
+                alt="Pay or decline, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">09</span> Pay or decline</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="10-cast-choice-popover">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 10"
+            >
+              <img
+                loading="lazy"
+                src="img/10-cast-choice-popover.light.jpg"
+                alt="Cast choice popover, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">10</span> Cast choice popover
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="11-attackers-prompt">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 11"
+            >
+              <img
+                loading="lazy"
+                src="img/11-attackers-prompt.light.jpg"
+                alt="Attackers prompt, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">11</span> Attackers prompt
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="12-attackers-picked">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 12"
+            >
+              <img
+                loading="lazy"
+                src="img/12-attackers-picked.light.jpg"
+                alt="Attackers picked, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">12</span> Attackers picked
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="13-attack-declared">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 13"
+            >
+              <img
+                loading="lazy"
+                src="img/13-attack-declared.light.jpg"
+                alt="Attack declared, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">13</span> Attack declared
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="14-blockers-prompt-opp-turn">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 14"
+            >
+              <img
+                loading="lazy"
+                src="img/14-blockers-prompt-opp-turn.light.jpg"
+                alt="Blockers prompt opp turn, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">14</span> Blockers prompt opp turn
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="15-opp-turn-spell-on-stack">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 15"
+            >
+              <img
+                loading="lazy"
+                src="img/15-opp-turn-spell-on-stack.light.jpg"
+                alt="Opp turn spell on stack, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">15</span> Opp turn spell on stack
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="16-triggered-ability-on-stack">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 16"
+            >
+              <img
+                loading="lazy"
+                src="img/16-triggered-ability-on-stack.light.jpg"
+                alt="Triggered ability on stack, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">16</span> Triggered ability on stack
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="17-stack-item-inspect">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 17"
+            >
+              <img
+                loading="lazy"
+                src="img/17-stack-item-inspect.light.jpg"
+                alt="Stack item inspect, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">17</span> Stack item inspect
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="18-opp-turn-low-life">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 18"
+            >
+              <img
+                loading="lazy"
+                src="img/18-opp-turn-low-life.light.jpg"
+                alt="Opp turn low life, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">18</span> Opp turn low life
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="19-phase-stops-hover-your-half">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 19"
+            >
+              <img
+                loading="lazy"
+                src="img/19-phase-stops-hover-your-half.light.jpg"
+                alt="Phase stops hover your half, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">19</span> Phase stops hover your half
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="20-phase-stops-hover-opp-half">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 20"
+            >
+              <img
+                loading="lazy"
+                src="img/20-phase-stops-hover-opp-half.light.jpg"
+                alt="Phase stops hover opp half, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">20</span> Phase stops hover opp half
+            </figcaption>
+          </figure>
+          <figure
+            class="thumb"
+            data-frame="21-pass-until-dialog-and-waiting-box"
+          >
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 21"
+            >
+              <img
+                loading="lazy"
+                src="img/21-pass-until-dialog-and-waiting-box.light.jpg"
+                alt="Pass until dialog and waiting box, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">21</span> Pass until dialog and waiting box
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="22-hold-priority-on">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 22"
+            >
+              <img
+                loading="lazy"
+                src="img/22-hold-priority-on.light.jpg"
+                alt="Hold priority on, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">22</span> Hold priority on
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="23-arrange-mode">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 23"
+            >
+              <img
+                loading="lazy"
+                src="img/23-arrange-mode.light.jpg"
+                alt="Arrange mode, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">23</span> Arrange mode</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="24-arrange-area-lifted">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 24"
+            >
+              <img
+                loading="lazy"
+                src="img/24-arrange-area-lifted.light.jpg"
+                alt="Arrange area lifted, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">24</span> Arrange area lifted
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="25-layout-rearranged">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 25"
+            >
+              <img
+                loading="lazy"
+                src="img/25-layout-rearranged.light.jpg"
+                alt="Layout rearranged, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">25</span> Layout rearranged
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="26-spectator">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 26"
+            >
+              <img
+                loading="lazy"
+                src="img/26-spectator.light.jpg"
+                alt="Spectator, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">26</span> Spectator</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="27-log-open">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 27"
+            >
+              <img
+                loading="lazy"
+                src="img/27-log-open.light.jpg"
+                alt="Log open, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">27</span> Log open</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="28-reveals-panel">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 28"
+            >
+              <img
+                loading="lazy"
+                src="img/28-reveals-panel.light.jpg"
+                alt="Reveals panel, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">28</span> Reveals panel</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="29-graveyard-viewer">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 29"
+            >
+              <img
+                loading="lazy"
+                src="img/29-graveyard-viewer.light.jpg"
+                alt="Graveyard viewer, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">29</span> Graveyard viewer
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="30-exile-viewer">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 30"
+            >
+              <img
+                loading="lazy"
+                src="img/30-exile-viewer.light.jpg"
+                alt="Exile viewer, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">30</span> Exile viewer</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="31-board-menu">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 31"
+            >
+              <img
+                loading="lazy"
+                src="img/31-board-menu.light.jpg"
+                alt="Board menu, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">31</span> Board menu</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="32-settings">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 32"
+            >
+              <img
+                loading="lazy"
+                src="img/32-settings.light.jpg"
+                alt="Settings, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">32</span> Settings</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="33-auto-yields">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 33"
+            >
+              <img
+                loading="lazy"
+                src="img/33-auto-yields.light.jpg"
+                alt="Auto yields, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">33</span> Auto yields</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="34-keyboard-shortcuts">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 34"
+            >
+              <img
+                loading="lazy"
+                src="img/34-keyboard-shortcuts.light.jpg"
+                alt="Keyboard shortcuts, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">34</span> Keyboard shortcuts
+            </figcaption>
+          </figure>
+          <figure class="thumb" data-frame="35-decklist">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 35"
+            >
+              <img
+                loading="lazy"
+                src="img/35-decklist.light.jpg"
+                alt="Decklist, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">35</span> Decklist</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="36-concede-dialog">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 36"
+            >
+              <img
+                loading="lazy"
+                src="img/36-concede-dialog.light.jpg"
+                alt="Concede dialog, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">36</span> Concede dialog</figcaption>
+          </figure>
+          <figure class="thumb" data-frame="37-defeat">
+            <button
+              type="button"
+              class="shot"
+              data-theme-shot="light"
+              aria-label="Open frame 37"
+            >
+              <img
+                loading="lazy"
+                src="img/37-defeat.light.jpg"
+                alt="Defeat, light theme"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">37</span> Defeat</figcaption>
+          </figure>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="lb" aria-labelledby="lb-title">
+      <div class="lb-bar">
+        <span class="lb-title" id="lb-title"></span>
+        <button type="button" id="lb-light" aria-pressed="true">
+          Light theme
+        </button>
+        <button type="button" id="lb-dark" aria-pressed="false">
+          Original dark
+        </button>
+        <span class="hint">L, D or arrow keys</span>
+        <button type="button" id="lb-close">Close</button>
+      </div>
+      <div class="lb-img"><img id="lb-img" alt="" /></div>
+    </dialog>
+    <script>
+      (() => {
+        const lb = document.getElementById("lb");
+        const img = document.getElementById("lb-img");
+        const title = document.getElementById("lb-title");
+        const bLight = document.getElementById("lb-light");
+        const bDark = document.getElementById("lb-dark");
+        let frame = "";
+        let theme = "light";
+        const label = (f) =>
+          "Frame " + f.slice(0, 2) + ": " + f.slice(3).replace(/-/g, " ");
+        const show = (t) => {
+          theme = t;
+          img.src = "img/" + frame + "." + t + ".jpg";
+          img.alt =
+            label(frame) +
+            (t === "light" ? ", light theme" : ", original dark theme");
+          bLight.setAttribute("aria-pressed", String(t === "light"));
+          bDark.setAttribute("aria-pressed", String(t === "dark"));
+        };
+        document.addEventListener("click", (e) => {
+          const btn = e.target.closest(".shot, .cropbtn");
+          if (!btn) return;
+          const fig = btn.closest("[data-frame]");
+          if (!fig) return;
+          frame = fig.dataset.frame;
+          title.textContent = label(frame);
+          show(btn.dataset.themeShot || "light");
+          lb.showModal();
+        });
+        bLight.addEventListener("click", () => show("light"));
+        bDark.addEventListener("click", () => show("dark"));
+        document
+          .getElementById("lb-close")
+          .addEventListener("click", () => lb.close());
+        lb.addEventListener("click", (e) => {
+          if (e.target === lb) lb.close();
+        });
+        lb.addEventListener("keydown", (e) => {
+          if (e.key === "l" || e.key === "L" || e.key === "ArrowLeft") {
+            show("light");
+            e.preventDefault();
+          }
+          if (e.key === "d" || e.key === "D" || e.key === "ArrowRight") {
+            show("dark");
+            e.preventDefault();
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
