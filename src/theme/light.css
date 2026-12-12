@@ -1265,6 +1265,12 @@ html[data-elt-theme="light"]
     inset 0 1px 0 var(--pk-hi, transparent);
 }
 
+html[data-elt-theme="light"]
+  .pk-primary[data-variant="default"]:not([aria-disabled])
+  [data-testid="kcap"] {
+  border-color: color-mix(in srgb, var(--es-gold-ink) 35%, transparent);
+}
+
 html[data-elt-theme="light"] .pk-primary[aria-disabled] {
   color: var(--color-text-secondary);
 }
