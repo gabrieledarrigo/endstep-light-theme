@@ -1271,6 +1271,16 @@ html[data-elt-theme="light"]
   border-color: color-mix(in srgb, var(--es-gold-ink) 35%, transparent);
 }
 
+html[data-elt-theme="light"]
+  .pk-primary:is(
+    [data-variant="warning"],
+    [data-variant="combat"],
+    [data-variant="ceremony"]
+  )
+  [data-testid="kcap"] {
+  border-color: currentColor;
+}
+
 html[data-elt-theme="light"] .pk-primary[aria-disabled] {
   color: var(--color-text-secondary);
 }
@@ -1316,7 +1326,7 @@ html[data-elt-theme="light"] .pk-pp {
   --pk-pp-bg: var(--color-surface);
 }
 
-html[data-elt-theme="light"] .pk-pp-bead[data-filled] {
+html[data-elt-theme="light"] .pk-pp .pk-pp-bead[data-filled] {
   box-shadow: none;
 }
 
