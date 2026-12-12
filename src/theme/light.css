@@ -1,12 +1,5 @@
 @import "./tokens.css";
-
-html[data-elt-theme="light"] .text-\[\#a08658\] {
-  color: var(--color-text-secondary);
-}
-
-html[data-elt-theme="light"] .text-\[\#7a6240\] {
-  color: var(--color-text-tertiary);
-}
+@import "./legacy-board.css";
 
 html[data-elt-theme="light"] .bg-\[\#0a0806\]\/85 {
   background-color: color-mix(in oklab, var(--color-void) 85%, transparent);
@@ -29,10 +22,6 @@ html[data-elt-theme="light"] .gl-row-life {
 }
 
 html[data-elt-theme="light"] .es-root .es-lb-pod-2 .es-lb-pod-n {
-  color: var(--color-text-secondary);
-}
-
-html[data-elt-theme="light"] .text-\[\#abc\] {
   color: var(--color-text-secondary);
 }
 
@@ -141,59 +130,6 @@ html[data-elt-theme="light"] .es-tbl-starting {
   background: color-mix(in srgb, var(--es-bg-below) 92%, transparent);
 }
 
-html[data-elt-theme="light"] .wr-badge {
-  --wr-badge-field: var(--color-half-self);
-  --wr-badge-rim: var(--color-border-default);
-}
-
-html[data-elt-theme="light"] .wr-badge[data-ink="ranked"] {
-  --wr-badge-ink: var(--color-skip);
-}
-
-html[data-elt-theme="light"] .wr-badge[data-ink="community"] {
-  --wr-badge-ink: var(--es-online);
-}
-
-html[data-elt-theme="light"] .wr-badge[data-ink="patron"] {
-  --wr-badge-ink: var(--color-error-ink);
-}
-
-html[data-elt-theme="light"] .wr-badge[data-ink="singular"] {
-  --wr-badge-ink: var(--color-mk-castable);
-}
-
-html[data-elt-theme="light"] .wr-badge[data-ground="stone"] {
-  --wr-badge-field: var(--color-half-self);
-  --wr-badge-rim: var(--color-border-default);
-}
-
-html[data-elt-theme="light"] .wr-badge[data-ground="verdigris"] {
-  --wr-badge-field: var(--color-half-opponent);
-  --wr-badge-sheen: radial-gradient(
-    ellipse 85% 70% at 32% 26%,
-    #489eb242,
-    color-mix(in srgb, var(--color-opp-turn) 10.2%, transparent) 52%,
-    transparent 78%
-  );
-}
-
-html[data-elt-theme="light"] .wr-badge[data-ground="silvered"] {
-  --wr-badge-field: var(--color-zone-hand);
-  --wr-badge-sheen: linear-gradient(
-    138deg,
-    #e2ebf84d 0%,
-    #a0b0c61a 30%,
-    transparent 56%,
-    color-mix(in srgb, var(--color-ink-secondary) 12.2%, transparent) 100%
-  );
-  --wr-badge-ring-color: var(--color-ink-secondary);
-}
-
-html[data-elt-theme="light"] .wr-badge[data-ground="obsidian"] {
-  --wr-badge-field: var(--color-void);
-  --wr-badge-ring-2-color: var(--color-ink-secondary);
-}
-
 html[data-elt-theme="light"] {
   --bf-drop-glow: color-mix(
     in srgb,
@@ -258,12 +194,6 @@ html[data-elt-theme="light"]
 }
 
 html[data-elt-theme="light"]
-  .\[box-shadow\:inset_0_1px_0_rgba\(201\,151\,58\,0\.08\)\] {
-  box-shadow: inset 0 1px
-    color-mix(in srgb, var(--color-accent-chrome) 7.8%, transparent);
-}
-
-html[data-elt-theme="light"]
   .\[box-shadow\:inset_0_1px_0_rgba\(201\,151\,58\,0\.10\)\,0_12px_32px_-8px_rgba\(0\,0\,0\,0\.78\)\] {
   box-shadow:
     inset 0 1px
@@ -271,28 +201,8 @@ html[data-elt-theme="light"]
     0 12px 32px -8px #000000c7;
 }
 
-html[data-elt-theme="light"]
-  .\[box-shadow\:inset_0_1px_3px_rgba\(80\,50\,15\,0\.22\)\] {
-  box-shadow: inset 0 1px 3px
-    color-mix(in srgb, var(--color-border-default) 22%, transparent);
-}
-
 html[data-elt-theme="light"] .ring-\[oklch\(0\.75_0\.11_235\)\] {
   --tw-ring-color: var(--es-select);
-}
-
-html[data-elt-theme="light"]
-  .after\:bg-\[linear-gradient\(90deg\,transparent_0\%\,rgba\(214\,178\,96\,0\.15\)_8\%\,\#8a6a32_32\%\,\#c4a566_50\%\,\#8a6a32_68\%\,rgba\(214\,178\,96\,0\.15\)_92\%\,transparent_100\%\)\]:after {
-  background-image: linear-gradient(
-    90deg,
-    #0000 0%,
-    color-mix(in srgb, var(--color-accent-hover) 14.9%, transparent) 8%,
-    #8a6a32 32%,
-    var(--color-accent-hover) 50%,
-    #8a6a32 68%,
-    color-mix(in srgb, var(--color-accent-hover) 14.9%, transparent) 92%,
-    #0000 100%
-  );
 }
 
 @media (hover: hover) {
@@ -303,29 +213,6 @@ html[data-elt-theme="light"]
         color-mix(in srgb, var(--color-accent-chrome) 16.1%, transparent),
       0 0 18px color-mix(in srgb, var(--color-accent-chrome) 9%, transparent);
   }
-}
-
-html[data-elt-theme="light"] [data-turn="mine"][data-half="opp"] {
-  background-color: var(--color-void);
-}
-
-html[data-elt-theme="light"] [data-turn="opp"][data-half="self"] {
-  background-color: var(--color-void);
-}
-
-html[data-elt-theme="light"] [data-turn="mine"][data-half="self"] {
-  --gradient-half-self: linear-gradient(
-    0deg,
-    color-mix(in srgb, var(--color-accent-chrome) 38%, transparent) 0%,
-    color-mix(in srgb, var(--color-accent-chrome) 16.1%, transparent) 32%,
-    color-mix(in srgb, var(--color-accent-chrome) 5.1%, transparent) 65%,
-    transparent 100%
-  );
-  box-shadow:
-    inset 0 -3px
-      color-mix(in srgb, var(--color-accent-chrome) 85.1%, transparent),
-    inset 0 -160px 100px -90px
-      color-mix(in srgb, var(--color-accent-chrome) 45.1%, transparent);
 }
 
 html[data-elt-theme="light"] .gl-filter-chip[aria-checked="true"] {
@@ -419,11 +306,6 @@ html[data-elt-theme="light"] {
   --shadow-card-warm:
     0 2px 4px #0000008c,
     0 4px 10px color-mix(in srgb, var(--color-border-default) 18%, transparent);
-}
-
-html[data-elt-theme="light"] .wr-ds-card-name {
-  border-bottom: 1px dotted
-    color-mix(in srgb, var(--color-border-strong) 50%, transparent);
 }
 
 html[data-elt-theme="light"] .brand-sigil__trace {
@@ -804,41 +686,9 @@ html[data-elt-theme="light"] .wr-phase-bar {
     var(--color-void);
 }
 
-html[data-elt-theme="light"] .wr-phase-pill-active {
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--color-accent-chrome) 27.8%, transparent),
-    0 4px 10px -2px
-      color-mix(in srgb, var(--color-accent-chrome) 45.1%, transparent),
-    0 0 18px -2px
-      color-mix(in srgb, var(--color-accent-chrome) 32.2%, transparent),
-    inset 0 1px #ffe1a06b;
-}
-
-html[data-elt-theme="light"] .wr-phase-group-sep {
-  background: linear-gradient(
-    #0000 0%,
-    color-mix(in srgb, var(--color-accent-chrome) 38%, transparent) 50%,
-    #0000 100%
-  );
-}
-
-html[data-elt-theme="light"] button.wr-phase-stop-mine:hover:after {
-  background: color-mix(in srgb, var(--color-accent-chrome) 18%, transparent);
-}
-
 html[data-elt-theme="light"] .wr-phase-stop:focus-visible:after {
   box-shadow: 0 0 0 2px
     color-mix(in srgb, var(--color-accent-chrome) 45.1%, transparent);
-}
-
-html[data-elt-theme="light"] .wr-phase-stop-mine.wr-phase-stop-active:after {
-  box-shadow: 0 0 5px
-    color-mix(in srgb, var(--color-accent-chrome) 60%, transparent);
-}
-
-html[data-elt-theme="light"] .wr-phase-legend-swatch.wr-phase-stop-mine:after {
-  box-shadow: 0 0 4px
-    color-mix(in srgb, var(--color-accent-chrome) 50.2%, transparent);
 }
 
 html[data-elt-theme="light"] .wr-phase-next:hover {
@@ -941,21 +791,6 @@ html[data-elt-theme="light"] .wr-phase-bar--vertical .wr-pb-corner {
     color-mix(in srgb, var(--color-mk-castable) 92.2%, transparent);
 }
 
-html[data-elt-theme="light"]
-  .wr-phase-bar--vertical
-  .wr-phase-legend-swatch:after {
-  box-shadow: inset 0 1px
-    color-mix(in srgb, var(--es-ember-hot) 40%, transparent);
-}
-
-html[data-elt-theme="light"]
-  .wr-phase-bar--vertical
-  .wr-phase-legend-swatch.wr-phase-stop-mine:after {
-  box-shadow:
-    inset 0 1px color-mix(in srgb, var(--es-ember-hot) 40%, transparent),
-    0 0 4px color-mix(in srgb, var(--color-accent-chrome) 45.1%, transparent);
-}
-
 /* End of the generated block. */
 
 html[data-elt-theme="light"] .es-well {
@@ -1029,10 +864,6 @@ html[data-elt-theme="light"] .wr-priority-badge-mine .wr-priority-label {
 
 html[data-elt-theme="light"] .bg-info {
   color: #ffffff;
-}
-
-html[data-elt-theme="light"] .wr-game-grid {
-  --color-surface: var(--color-void);
 }
 
 html[data-elt-theme="light"] :is(.wr-rail-left, .wr-rail-right) {
@@ -1137,44 +968,6 @@ html[data-elt-theme="light"]
   [aria-label="Pass priority shortcuts"]
   .text-text-tertiary\/80 {
   color: var(--color-text-tertiary);
-}
-
-html[data-elt-theme="light"] [data-turn="mine"][data-half="self"] {
-  --gradient-half-self: none;
-  box-shadow: inset 0 -3px var(--color-accent);
-}
-
-html[data-elt-theme="light"] [data-turn="opp"][data-half="opp"] {
-  --gradient-half-opponent: none;
-  box-shadow: inset 0 3px var(--color-stop-opp);
-}
-
-html[data-elt-theme="light"] .wr-ds-active .wr-ds-body {
-  background: var(--elt-decision);
-  box-shadow: none;
-}
-
-html[data-elt-theme="light"] .wr-ds-active .wr-ds-banner {
-  top: 9px;
-  left: 0.625rem;
-  width: auto;
-  aspect-ratio: auto;
-  animation: none;
-}
-
-html[data-elt-theme="light"] .wr-ds-active .wr-ds-banner-svg {
-  display: none;
-}
-
-html[data-elt-theme="light"] .wr-ds-active .wr-ds-banner-label {
-  position: static;
-  height: auto;
-  justify-content: flex-start;
-  text-indent: 0;
-  letter-spacing: 0.32em;
-  font-size: 0.65rem;
-  color: oklch(28% 0.1 30);
-  text-shadow: none;
 }
 
 html[data-elt-theme="light"] .wr-zone-panel {
