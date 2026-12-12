@@ -242,18 +242,6 @@ html[data-elt-theme="light"] {
     transparent
   );
   --bf-drop-wash: color-mix(in srgb, var(--es-ember-hot) 3.9%, transparent);
-  --color-key-panel: var(--color-zone-stack);
-  --color-key-well: var(--color-ink-tome);
-  --color-key: var(--log-border);
-  --color-key-hover: var(--es-line);
-  --color-key-emph: var(--color-border-default);
-  --color-key-emph-hover: var(--es-chosen);
-  --color-key-lit-hover: var(--color-mk-castable);
-  --color-key-lit-soft: var(--color-face-down-edge);
-  --color-key-ring: var(--es-chosen-edge);
-  --color-key-ink-soft: var(--color-mk-castable);
-  --color-key-cap-ink: var(--log-gold);
-  --color-key-source: var(--color-hover);
 }
 
 html[data-elt-theme="light"] .es-ta-in::placeholder {
@@ -438,10 +426,6 @@ html[data-elt-theme="light"] {
     color-mix(in srgb, var(--color-accent-chrome) 54.9%, transparent) 50%,
     transparent
   );
-  --shadow-card-warm:
-    0 2px 4px #0000008c,
-    0 4px 10px color-mix(in srgb, var(--color-border-default) 18%, transparent);
-  --color-stop-opp-ink: var(--color-skip);
 }
 
 html[data-elt-theme="light"] .brand-sigil__trace {
