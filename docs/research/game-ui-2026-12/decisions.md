@@ -59,4 +59,4 @@ axe, contrast rule, with the draft: 0 failures in 5 states.
 - Section 1 of the draft belongs in `src/theme/tokens.css`. The other sections belong in the hand-written part of `src/theme/light.css`.
 - The comments in the draft are for the review. The project rule allows no comments in the code.
 - Run `site-colors.ts --write` after the hand-written rules are in. It then skips the selectors that the hand-written rules cover.
-- Open point: the rules for the old game UI match nothing now (`findings.md` lists them). The owner decides if the fix removes them, or keeps them for some time in case the site goes back to the old UI.
+- The rules for the old game UI stay, in case the site goes back to it. They move to a new file, `src/theme/legacy-board.css`, that `light.css` imports. The owner decided this on 12 December. The date to remove the file is open.

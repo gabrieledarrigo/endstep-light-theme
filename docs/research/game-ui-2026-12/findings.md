@@ -101,7 +101,7 @@ After a move, the panels keep their colours. The layout itself has no problem.
 
 - `npm run test:e2e`: 7 of 8 pass. The game page contrast test fails on the prompt title (1.48:1). The page object still plays a game.
 - axe sees only a small part of the damage. It reports 1 to 6 violations per prompt frame, and nothing for the black half.
-- `site-colors.ts` without `--write`: 26 new rules to generate, 26 generated rules that match nothing, 3 changed.
+- `site-colors.ts` without `--write`: 26 new rules to generate, 26 rules that the generator drops, 3 changed.
 - `inline-colors.ts` without `--write`: no new inline colour. 4 map entries are no longer on the site.
 - `docs/research/original-palette.css` is out of date: 18 new colour and shadow tokens, and 9 names that the site CSS does not define any more. Check the 9 names before removing them.
 
@@ -115,7 +115,22 @@ Hand-written rules in `src/theme/light.css`:
 - The `[data-player-anchor="me"]` part of the `.wr-plate` selector
 - `.text-\[\#a08658\]`, `.text-\[\#7a6240\]`, `.text-\[\#abc\]`
 
-Generated rules, by group: `.wr-badge` (9 rules), `[data-turn][data-half]` (3), the old phase pill and phase stop rules (9), `.wr-mstep` (2), `.wr-ds-card-name`, and 2 Tailwind arbitrary classes. The generator drops them when it runs again.
+Generated rules. The generator drops 26 rules when it runs again.
+
+23 of them have a selector that is no longer on the site:
+
+- `.wr-badge` (9 rules)
+- `[data-turn][data-half]` (3 rules)
+- `.wr-phase-pill-active`, `.wr-phase-group-sep`
+- `button.wr-phase-stop-mine:hover:after`, `.wr-phase-stop-mine.wr-phase-stop-active:after`
+- `.wr-phase-legend-swatch` (3 rules)
+- `.wr-ds-card-name`
+- 3 Tailwind arbitrary classes: two `[box-shadow:...]` classes and one `after:bg-[linear-gradient(...)]` class
+
+3 of them have a selector that is still on the site. The site rule changed, and it needs no override now:
+
+- `.wr-phase-stop:focus-visible:after`
+- `.wr-mstep.is-current` (2 rules)
 
 ## What still works
 
