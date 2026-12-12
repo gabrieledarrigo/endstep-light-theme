@@ -2,7 +2,7 @@
 
 The repository owner answered the open design questions of `findings.md`. A draft applies the answers: `docs/research/drafts/game-ui.css`.
 
-The draft is not in `src/theme` yet. It was put on top of the built extension (main, e2b904b) in Chromium. The before and after frames are on the draft page: https://claude.ai/artifact/8aN8cqDcRvYeG9jVPzQcPL
+The draft is not in `src/theme` yet. It was put on top of the built extension (main, e2b904b) in Chromium. The before and after frames are in the folder `draft/`. Open `draft/index.html` in a browser. In `draft/img/`, `<name>.before.jpg` is the theme as it is now and `<name>.a.jpg` is the draft.
 
 ## The decisions
 

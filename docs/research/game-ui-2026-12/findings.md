@@ -2,14 +2,14 @@
 
 endstep.cc released a new game UI. This file lists what the light theme breaks on it.
 
-The extension was built from `main` (e2b904b). The frames are on the review page: https://claude.ai/artifact/Fugvgn1wKaehnoTjPnfM17
+The extension was built from `main` (e2b904b). The frames are in the folder `walkthrough/`. Open `walkthrough/index.html` in a browser to see them as pairs.
 
 ## How the frames were made
 
 - Three guest games against the bot, 1440 x 900, Chromium, extension loaded.
 - One live game as a spectator. The player names are blurred.
 - Each state has two frames: the light theme (extension on) and the original dark theme (extension switched to Dark in the popup storage, same state).
-- The page holds 37 pairs. The frame numbers in this file are the numbers on the page.
+- The page holds 37 pairs. The frame numbers in this file are the numbers on the page and in the file names of `walkthrough/img/`.
 
 ## What the site changed
 

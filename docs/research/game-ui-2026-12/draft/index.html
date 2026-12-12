@@ -1,0 +1,2592 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Endstep game UI light draft</title>
+    <meta
+      name="claude:search"
+      content="A design draft for a browser extension that gives a card game site a light theme. It shows the new game screen before and after a candidate stylesheet, with screenshot pairs for each game state. It also holds the candidate stylesheet with a copy button. Click a screenshot to enlarge it and flip between now and the draft."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* layout idea: one reading column; each decision is followed by its evidence at full column width */
+      :root {
+        --bg: #f3f5f7;
+        --panel: #ffffff;
+        --ink: #18212b;
+        --muted: #55626f;
+        --line: #d3dae1;
+        --accent: #1f5fa8;
+        --mark: #1d6b3a;
+        --mark-wash: #e3f3e8;
+        --code-bg: #e8edf2;
+        --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+        --font-mono:
+          "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          color-scheme: dark;
+          --bg: #12171d;
+          --panel: #1b222a;
+          --ink: #e6ebf0;
+          --muted: #9aa7b4;
+          --line: #303a45;
+          --accent: #7fb2ea;
+          --mark: #7fcf9a;
+          --mark-wash: #1c3325;
+          --code-bg: #252e38;
+        }
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #12171d;
+        --panel: #1b222a;
+        --ink: #e6ebf0;
+        --muted: #9aa7b4;
+        --line: #303a45;
+        --accent: #7fb2ea;
+        --mark: #7fcf9a;
+        --mark-wash: #1c3325;
+        --code-bg: #252e38;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 400 16px/1.6 var(--font-body);
+      }
+      main {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 40px 20px 96px;
+        display: flex;
+        flex-direction: column;
+        gap: 56px;
+      }
+      header h1 {
+        font-size: 2rem;
+        line-height: 1.15;
+        margin: 0 0 12px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        text-wrap: balance;
+      }
+      h2 {
+        font-size: 1.35rem;
+        line-height: 1.25;
+        margin: 0;
+        font-weight: 600;
+        text-wrap: balance;
+      }
+      h3 {
+        font-size: 1.05rem;
+        margin: 0;
+        font-weight: 600;
+      }
+      p,
+      ul,
+      ol {
+        margin: 0;
+        max-width: 68ch;
+      }
+      ul,
+      ol {
+        padding-left: 1.2em;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      a {
+        color: var(--accent);
+      }
+      code {
+        font: 400 0.86em var(--font-mono);
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+        overflow-wrap: anywhere;
+      }
+      .lede {
+        font-size: 1.1rem;
+        color: var(--muted);
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        color: var(--muted);
+        font-size: 0.9rem;
+        margin-top: 16px;
+      }
+      .meta b {
+        color: var(--ink);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      section {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .block {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding-top: 28px;
+        border-top: 1px solid var(--line);
+      }
+      .block-head {
+        display: flex;
+        gap: 14px;
+        align-items: baseline;
+        flex-wrap: wrap;
+      }
+      .n {
+        font: 500 0.8rem var(--font-mono);
+        color: var(--mark);
+        background: var(--mark-wash);
+        border-radius: 4px;
+        padding: 2px 8px;
+        flex: none;
+      }
+      .choice {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--accent);
+        border-radius: 8px;
+        padding: 18px 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .opts {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 12px;
+        max-width: none;
+      }
+      .opt {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 14px 16px;
+        background: var(--panel);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .opt p {
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      .swrow {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        font-size: 0.8rem;
+        color: var(--muted);
+        flex-wrap: wrap;
+      }
+      .chip {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border-radius: 3px;
+        border: 1px solid #8886;
+        vertical-align: -2px;
+        margin-right: 4px;
+      }
+      figure {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+      }
+      figcaption {
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      .fnum {
+        font: 500 0.78rem var(--font-mono);
+        color: var(--ink);
+        background: var(--code-bg);
+        border-radius: 4px;
+        padding: 1px 6px;
+        margin-right: 4px;
+      }
+      .pair-imgs {
+        display: grid;
+        gap: 10px;
+      }
+      .pair-imgs.n2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .pair-imgs.n3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .shot,
+      .cropbtn {
+        all: unset;
+        display: block;
+        position: relative;
+        cursor: zoom-in;
+        border-radius: 6px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        background: var(--panel);
+      }
+      .shot:focus-visible,
+      .cropbtn:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .shot img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .tag {
+        position: absolute;
+        left: 6px;
+        top: 6px;
+        font: 500 0.7rem var(--font-mono);
+        padding: 1px 6px;
+        border-radius: 4px;
+        background: #18212b;
+        color: #fff;
+      }
+      .tag-before {
+        background: #6b7684;
+      }
+      .tag-b {
+        background: #1f5fa8;
+      }
+      .crops {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px 14px;
+        align-items: flex-start;
+      }
+      .cropcard {
+        width: min-content;
+      }
+      .cropbtn {
+        display: flex;
+        gap: 2px;
+        background: var(--line);
+      }
+      .cropbtn.col {
+        flex-direction: column;
+      }
+      .cropbtn.row {
+        flex-direction: row;
+      }
+      .crop {
+        width: calc(var(--w) * var(--s) * 1px);
+        height: calc(var(--h) * var(--s) * 1px);
+        overflow: hidden;
+        position: relative;
+        flex: none;
+      }
+      .crop img {
+        position: absolute;
+        max-width: none;
+        width: calc(1440px * var(--s));
+        height: auto;
+        left: calc(var(--x) * var(--s) * -1px);
+        top: calc(var(--y) * var(--s) * -1px);
+      }
+      .crop .tag {
+        left: auto;
+        right: 4px;
+        top: 4px;
+      }
+      .scroll-x {
+        overflow-x: auto;
+        padding-bottom: 4px;
+      }
+      .thumbs {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 16px 12px;
+      }
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 0.9rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        font-weight: 600;
+        color: var(--muted);
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      td.num {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        color: var(--muted);
+      }
+      .codebox {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        overflow: hidden;
+      }
+      .codebar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--line);
+        font: 500 0.85rem var(--font-mono);
+      }
+      .codebar button {
+        font: 500 0.82rem var(--font-body);
+        color: var(--ink);
+        background: var(--code-bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 4px 12px;
+        cursor: pointer;
+      }
+      .codebar button:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+      pre {
+        margin: 0;
+        padding: 14px 16px;
+        overflow: auto;
+        max-height: 420px;
+        font: 400 0.8rem/1.55 var(--font-mono);
+        tab-size: 2;
+      }
+      dialog {
+        border: 0;
+        padding: 0;
+        background: #0b0f14;
+        color: #e6ebf0;
+        width: min(1480px, 100vw - 16px);
+        max-width: none;
+        max-height: calc(100vh - 16px);
+        border-radius: 8px;
+      }
+      dialog::backdrop {
+        background: #000c;
+      }
+      .lb-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        flex-wrap: wrap;
+      }
+      .lb-title {
+        flex: 1;
+        font-size: 0.9rem;
+        min-width: 12ch;
+      }
+      .lb-bar button {
+        font: 500 0.85rem var(--font-body);
+        color: #e6ebf0;
+        background: #1f2832;
+        border: 1px solid #3a4653;
+        border-radius: 6px;
+        padding: 6px 12px;
+        cursor: pointer;
+      }
+      .lb-bar button[aria-pressed="true"] {
+        background: #e6ebf0;
+        color: #0b0f14;
+        border-color: #e6ebf0;
+      }
+      .lb-bar button[hidden] {
+        display: none;
+      }
+      .lb-bar button:focus-visible {
+        outline: 3px solid #7fb2ea;
+        outline-offset: 2px;
+      }
+      .lb-img {
+        overflow: auto;
+        max-height: calc(100vh - 80px);
+      }
+      .lb-img img {
+        display: block;
+        width: 100%;
+        min-width: 900px;
+        height: auto;
+      }
+      .hint {
+        font-size: 0.8rem;
+        color: #9aa7b4;
+      }
+      @media (max-width: 720px) {
+        .pair-imgs.n2,
+        .pair-imgs.n3 {
+          grid-template-columns: 1fr;
+        }
+        header h1 {
+          font-size: 1.6rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Light draft for the new Endstep game UI</h1>
+        <p class="lede">
+          Your eight answers, applied to the live game. The draft is one
+          candidate stylesheet, put on top of the built extension in the
+          browser. No file of the repository changed.
+        </p>
+        <div class="meta">
+          <span>Captured <b>11 and 12 December 2026</b></span
+          ><span><b>18</b> states, each as it is now and with the draft</span
+          ><span>Contrast check: <b>0</b> failures in 5 states</span>
+        </div>
+      </header>
+
+      <section aria-labelledby="h-choice">
+        <h2 id="h-choice">
+          The prompt keys: paper keys, with a red Play first
+        </h2>
+        <div class="choice">
+          <p>
+            Decided on 12 December: option A, paper keys. "Play first" takes the
+            red of "Keep", with white ink, so it no longer looks like "Draw
+            first". Each column below shows a prompt as it is now and with the
+            draft.
+          </p>
+          <p>
+            One thing to know. "Play first" is red because the site marks it as
+            the suggested answer of the prompt. The rule follows that mark, so
+            the suggested answer of other choice prompts turns red too. I saw
+            this mark only in the coin toss.
+          </p>
+          <p>
+            Also in the draft: gold primary
+            <span class="chip" style="background: #e5ad34"></span>with dark ink,
+            red Keep <span class="chip" style="background: #b3261e"></span>and
+            red Done <span class="chip" style="background: #b93a2b"></span>with
+            white ink, picked state in cream
+            <span class="chip" style="background: #fdf4de"></span>with a
+            gold-brown edge.
+          </p>
+        </div>
+        <div class="scroll-x">
+          <div class="crops">
+            <figure
+              class="cropcard"
+              data-frame="01-coin-toss"
+              data-variants="before,a"
+            >
+              <button
+                type="button"
+                class="cropbtn col"
+                data-v="a"
+                aria-label="Open frame 01"
+              >
+                <div
+                  class="crop"
+                  style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.2"
+                >
+                  <img
+                    loading="lazy"
+                    src="img/01-coin-toss.before.jpg"
+                    alt="Coin toss, Now, detail"
+                  /><span class="tag tag-before">Now</span>
+                </div>
+                <div
+                  class="crop"
+                  style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.2"
+                >
+                  <img
+                    loading="lazy"
+                    src="img/01-coin-toss.a.jpg"
+                    alt="Coin toss, Draft, option A, detail"
+                  /><span class="tag tag-a">Draft</span>
+                </div>
+              </button>
+              <figcaption>
+                <span class="fnum">01</span> Coin toss: red Play first, default
+                Draw first
+              </figcaption>
+            </figure>
+            <figure
+              class="cropcard"
+              data-frame="02-opening-hand"
+              data-variants="before,a"
+            >
+              <button
+                type="button"
+                class="cropbtn col"
+                data-v="a"
+                aria-label="Open frame 02"
+              >
+                <div
+                  class="crop"
+                  style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.2"
+                >
+                  <img
+                    loading="lazy"
+                    src="img/02-opening-hand.before.jpg"
+                    alt="Opening hand, Now, detail"
+                  /><span class="tag tag-before">Now</span>
+                </div>
+                <div
+                  class="crop"
+                  style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.2"
+                >
+                  <img
+                    loading="lazy"
+                    src="img/02-opening-hand.a.jpg"
+                    alt="Opening hand, Draft, option A, detail"
+                  /><span class="tag tag-a">Draft</span>
+                </div>
+              </button>
+              <figcaption>
+                <span class="fnum">02</span> Opening hand: red Keep, default
+                Mulligan
+              </figcaption>
+            </figure>
+            <figure
+              class="cropcard"
+              data-frame="03-mulligan-card-picked"
+              data-variants="before,a"
+            >
+              <button
+                type="button"
+                class="cropbtn col"
+                data-v="a"
+                aria-label="Open frame 03"
+              >
+                <div
+                  class="crop"
+                  style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.2"
+                >
+                  <img
+                    loading="lazy"
+                    src="img/03-mulligan-card-picked.before.jpg"
+                    alt="Mulligan card picked, Now, detail"
+                  /><span class="tag tag-before">Now</span>
+                </div>
+                <div
+                  class="crop"
+                  style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.2"
+                >
+                  <img
+                    loading="lazy"
+                    src="img/03-mulligan-card-picked.a.jpg"
+                    alt="Mulligan card picked, Draft, option A, detail"
+                  /><span class="tag tag-a">Draft</span>
+                </div>
+              </button>
+              <figcaption>
+                <span class="fnum">03</span> Card picked: gold primary, filled
+                bead
+              </figcaption>
+            </figure>
+            <figure
+              class="cropcard"
+              data-frame="06-target-prompt"
+              data-variants="before,a"
+            >
+              <button
+                type="button"
+                class="cropbtn col"
+                data-v="a"
+                aria-label="Open frame 06"
+              >
+                <div
+                  class="crop"
+                  style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.2"
+                >
+                  <img
+                    loading="lazy"
+                    src="img/06-target-prompt.before.jpg"
+                    alt="Target prompt, Now, detail"
+                  /><span class="tag tag-before">Now</span>
+                </div>
+                <div
+                  class="crop"
+                  style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.2"
+                >
+                  <img
+                    loading="lazy"
+                    src="img/06-target-prompt.a.jpg"
+                    alt="Target prompt, Draft, option A, detail"
+                  /><span class="tag tag-a">Draft</span>
+                </div>
+              </button>
+              <figcaption>
+                <span class="fnum">06</span> Target: disabled primary, Cancel
+              </figcaption>
+            </figure>
+            <figure
+              class="cropcard"
+              data-frame="07-mana-payment"
+              data-variants="before,a"
+            >
+              <button
+                type="button"
+                class="cropbtn col"
+                data-v="a"
+                aria-label="Open frame 07"
+              >
+                <div
+                  class="crop"
+                  style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.2"
+                >
+                  <img
+                    loading="lazy"
+                    src="img/07-mana-payment.before.jpg"
+                    alt="Mana payment, Now, detail"
+                  /><span class="tag tag-before">Now</span>
+                </div>
+                <div
+                  class="crop"
+                  style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.2"
+                >
+                  <img
+                    loading="lazy"
+                    src="img/07-mana-payment.a.jpg"
+                    alt="Mana payment, Draft, option A, detail"
+                  /><span class="tag tag-a">Draft</span>
+                </div>
+              </button>
+              <figcaption>
+                <span class="fnum">07</span> Mana payment: gold primary, Cancel
+              </figcaption>
+            </figure>
+            <figure
+              class="cropcard"
+              data-frame="08-attackers-picked"
+              data-variants="before,a"
+            >
+              <button
+                type="button"
+                class="cropbtn col"
+                data-v="a"
+                aria-label="Open frame 08"
+              >
+                <div
+                  class="crop"
+                  style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.2"
+                >
+                  <img
+                    loading="lazy"
+                    src="img/08-attackers-picked.before.jpg"
+                    alt="Attackers picked, Now, detail"
+                  /><span class="tag tag-before">Now</span>
+                </div>
+                <div
+                  class="crop"
+                  style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.2"
+                >
+                  <img
+                    loading="lazy"
+                    src="img/08-attackers-picked.a.jpg"
+                    alt="Attackers picked, Draft, option A, detail"
+                  /><span class="tag tag-a">Draft</span>
+                </div>
+              </button>
+              <figcaption>
+                <span class="fnum">08</span> Attackers: red Done
+              </figcaption>
+            </figure>
+            <figure
+              class="cropcard"
+              data-frame="11-blockers-opp-turn"
+              data-variants="before,a"
+            >
+              <button
+                type="button"
+                class="cropbtn col"
+                data-v="a"
+                aria-label="Open frame 11"
+              >
+                <div
+                  class="crop"
+                  style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.2"
+                >
+                  <img
+                    loading="lazy"
+                    src="img/11-blockers-opp-turn.before.jpg"
+                    alt="Blockers opp turn, Now, detail"
+                  /><span class="tag tag-before">Now</span>
+                </div>
+                <div
+                  class="crop"
+                  style="--x: 0; --y: 425; --w: 208; --h: 195; --s: 1.2"
+                >
+                  <img
+                    loading="lazy"
+                    src="img/11-blockers-opp-turn.a.jpg"
+                    alt="Blockers opp turn, Draft, option A, detail"
+                  /><span class="tag tag-a">Draft</span>
+                </div>
+              </button>
+              <figcaption>
+                <span class="fnum">11</span> Blockers: red Done, No blocks
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+        <figure
+          class="pair"
+          data-frame="02-opening-hand"
+          data-variants="before,a"
+        >
+          <div class="pair-imgs n2">
+            <button
+              type="button"
+              class="shot"
+              data-v="before"
+              aria-label="Open frame 02, Now"
+            >
+              <img
+                loading="lazy"
+                src="img/02-opening-hand.before.jpg"
+                alt="Opening hand, Now"
+                width="1440"
+                height="900"
+              /><span class="tag tag-before">Now</span></button
+            ><button
+              type="button"
+              class="shot"
+              data-v="a"
+              aria-label="Open frame 02, Draft, option A"
+            >
+              <img
+                loading="lazy"
+                src="img/02-opening-hand.a.jpg"
+                alt="Opening hand, Draft, option A"
+                width="1440"
+                height="900"
+              /><span class="tag tag-a">Draft</span>
+            </button>
+          </div>
+          <figcaption>
+            <span class="fnum">Frame 02</span> Opening hand. The full screen
+          </figcaption>
+        </figure>
+        <figure
+          class="pair"
+          data-frame="10-order-triggers-window"
+          data-variants="before,a"
+        >
+          <div class="pair-imgs n2">
+            <button
+              type="button"
+              class="shot"
+              data-v="before"
+              aria-label="Open frame 10, Now"
+            >
+              <img
+                loading="lazy"
+                src="img/10-order-triggers-window.before.jpg"
+                alt="Order triggers window, Now"
+                width="1440"
+                height="900"
+              /><span class="tag tag-before">Now</span></button
+            ><button
+              type="button"
+              class="shot"
+              data-v="a"
+              aria-label="Open frame 10, Draft, option A"
+            >
+              <img
+                loading="lazy"
+                src="img/10-order-triggers-window.a.jpg"
+                alt="Order triggers window, Draft, option A"
+                width="1440"
+                height="900"
+              /><span class="tag tag-a">Draft</span>
+            </button>
+          </div>
+          <figcaption>
+            <span class="fnum">Frame 10</span> Order triggers window. A new
+            prompt window: two triggers to put in order
+          </figcaption>
+        </figure>
+        <figure
+          class="pair"
+          data-frame="05-cast-choice-popover"
+          data-variants="before,a"
+        >
+          <div class="pair-imgs n2">
+            <button
+              type="button"
+              class="shot"
+              data-v="before"
+              aria-label="Open frame 05, Now"
+            >
+              <img
+                loading="lazy"
+                src="img/05-cast-choice-popover.before.jpg"
+                alt="Cast choice popover, Now"
+                width="1440"
+                height="900"
+              /><span class="tag tag-before">Now</span></button
+            ><button
+              type="button"
+              class="shot"
+              data-v="a"
+              aria-label="Open frame 05, Draft, option A"
+            >
+              <img
+                loading="lazy"
+                src="img/05-cast-choice-popover.a.jpg"
+                alt="Cast choice popover, Draft, option A"
+                width="1440"
+                height="900"
+              /><span class="tag tag-a">Draft</span>
+            </button>
+          </div>
+          <figcaption>
+            <span class="fnum">Frame 05</span> Cast choice popover. Cast-choice
+            popover next to the hand
+          </figcaption>
+        </figure>
+        <p>
+          Click a frame to enlarge it. In the large view, press <b>1</b> or
+          <b>2</b> for now and draft.
+        </p>
+      </section>
+
+      <section aria-labelledby="h-answers">
+        <h2 id="h-answers">Your answers</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Question</th>
+                <th>Answer</th>
+                <th>Where to look</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="num">1</td>
+                <td>Prompt panel</td>
+                <td>Sand <code>#ecdcbd</code></td>
+                <td>Frames 01 to 03, 06 to 08, 10, 11</td>
+              </tr>
+              <tr>
+                <td class="num">2</td>
+                <td>Prompt buttons</td>
+                <td>
+                  Paper keys (option A). "Play first" in the red of "Keep"
+                </td>
+                <td>The comparison above</td>
+              </tr>
+              <tr>
+                <td class="num">3</td>
+                <td>Waiting box</td>
+                <td>Recessed well</td>
+                <td>Frames 10 and 17</td>
+              </tr>
+              <tr>
+                <td class="num">4</td>
+                <td>Half without the turn</td>
+                <td>Both halves in the table tone, 3px line only</td>
+                <td>Every board frame</td>
+              </tr>
+              <tr>
+                <td class="num">5</td>
+                <td>Frame tone</td>
+                <td>All areas take <code>#e5dfd3</code></td>
+                <td>Every board frame</td>
+              </tr>
+              <tr>
+                <td class="num">6</td>
+                <td>Set stops</td>
+                <td>Solid gold and steel</td>
+                <td>Frame 14 and every tracker</td>
+              </tr>
+              <tr>
+                <td class="num">7</td>
+                <td>Arrange mode</td>
+                <td>Light pill, dark text</td>
+                <td>Frames 15 and 16</td>
+              </tr>
+              <tr>
+                <td class="num">8</td>
+                <td>Damage chip</td>
+                <td>White on red</td>
+                <td>Frame 13</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="h-applied">
+        <h2 id="h-applied">The answers, applied</h2>
+
+        <article class="block">
+          <div class="block-head">
+            <span class="n">Answers 4 and 5</span>
+            <h3>Board and frame</h3>
+          </div>
+          <p>
+            Both halves have the table tone. The half with the turn has a 3px
+            line: amber for you at the bottom, steel for the opponent at the
+            top. Every area around the board has the frame tone, one step deeper
+            than the table. Controls inside an area take the table tone, as in
+            November.
+          </p>
+          <figure
+            class="pair"
+            data-frame="04-your-turn"
+            data-variants="before,a"
+          >
+            <div class="pair-imgs n2">
+              <button
+                type="button"
+                class="shot"
+                data-v="before"
+                aria-label="Open frame 04, Now"
+              >
+                <img
+                  loading="lazy"
+                  src="img/04-your-turn.before.jpg"
+                  alt="Your turn, Now"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-before">Now</span></button
+              ><button
+                type="button"
+                class="shot"
+                data-v="a"
+                aria-label="Open frame 04, Draft, option A"
+              >
+                <img
+                  loading="lazy"
+                  src="img/04-your-turn.a.jpg"
+                  alt="Your turn, Draft, option A"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-a">Draft</span>
+              </button>
+            </div>
+            <figcaption>
+              <span class="fnum">Frame 04</span> Your turn. Your turn, a land in
+              play
+            </figcaption>
+          </figure>
+          <figure
+            class="pair"
+            data-frame="12-opp-turn-stack"
+            data-variants="before,a"
+          >
+            <div class="pair-imgs n2">
+              <button
+                type="button"
+                class="shot"
+                data-v="before"
+                aria-label="Open frame 12, Now"
+              >
+                <img
+                  loading="lazy"
+                  src="img/12-opp-turn-stack.before.jpg"
+                  alt="Opp turn stack, Now"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-before">Now</span></button
+              ><button
+                type="button"
+                class="shot"
+                data-v="a"
+                aria-label="Open frame 12, Draft, option A"
+              >
+                <img
+                  loading="lazy"
+                  src="img/12-opp-turn-stack.a.jpg"
+                  alt="Opp turn stack, Draft, option A"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-a">Draft</span>
+              </button>
+            </div>
+            <figcaption>
+              <span class="fnum">Frame 12</span> Opp turn stack. Opponent turn,
+              a creature spell on the stack
+            </figcaption>
+          </figure>
+        </article>
+
+        <article class="block">
+          <div class="block-head">
+            <span class="n">Answers 1 and 2</span>
+            <h3>Prompts in play</h3>
+          </div>
+          <p>
+            Flat sand panel, a thin edge, a 2px line on top: amber for a
+            question, red for the opening hand. No lift shadow and no glow. The
+            small label ("ON THE BOARD") uses the dark red-brown of the November
+            decision label.
+          </p>
+          <figure
+            class="pair"
+            data-frame="01-coin-toss"
+            data-variants="before,a"
+          >
+            <div class="pair-imgs n2">
+              <button
+                type="button"
+                class="shot"
+                data-v="before"
+                aria-label="Open frame 01, Now"
+              >
+                <img
+                  loading="lazy"
+                  src="img/01-coin-toss.before.jpg"
+                  alt="Coin toss, Now"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-before">Now</span></button
+              ><button
+                type="button"
+                class="shot"
+                data-v="a"
+                aria-label="Open frame 01, Draft, option A"
+              >
+                <img
+                  loading="lazy"
+                  src="img/01-coin-toss.a.jpg"
+                  alt="Coin toss, Draft, option A"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-a">Draft</span>
+              </button>
+            </div>
+            <figcaption>
+              <span class="fnum">Frame 01</span> Coin toss. The first screen of
+              a game
+            </figcaption>
+          </figure>
+          <figure
+            class="pair"
+            data-frame="06-target-prompt"
+            data-variants="before,a"
+          >
+            <div class="pair-imgs n2">
+              <button
+                type="button"
+                class="shot"
+                data-v="before"
+                aria-label="Open frame 06, Now"
+              >
+                <img
+                  loading="lazy"
+                  src="img/06-target-prompt.before.jpg"
+                  alt="Target prompt, Now"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-before">Now</span></button
+              ><button
+                type="button"
+                class="shot"
+                data-v="a"
+                aria-label="Open frame 06, Draft, option A"
+              >
+                <img
+                  loading="lazy"
+                  src="img/06-target-prompt.a.jpg"
+                  alt="Target prompt, Draft, option A"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-a">Draft</span>
+              </button>
+            </div>
+            <figcaption>
+              <span class="fnum">Frame 06</span> Target prompt. Target prompt.
+              The primary key is disabled until a target is picked
+            </figcaption>
+          </figure>
+          <figure
+            class="pair"
+            data-frame="08-attackers-picked"
+            data-variants="before,a"
+          >
+            <div class="pair-imgs n2">
+              <button
+                type="button"
+                class="shot"
+                data-v="before"
+                aria-label="Open frame 08, Now"
+              >
+                <img
+                  loading="lazy"
+                  src="img/08-attackers-picked.before.jpg"
+                  alt="Attackers picked, Now"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-before">Now</span></button
+              ><button
+                type="button"
+                class="shot"
+                data-v="a"
+                aria-label="Open frame 08, Draft, option A"
+              >
+                <img
+                  loading="lazy"
+                  src="img/08-attackers-picked.a.jpg"
+                  alt="Attackers picked, Draft, option A"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-a">Draft</span>
+              </button>
+            </div>
+            <figcaption>
+              <span class="fnum">Frame 08</span> Attackers picked. Three
+              attackers picked
+            </figcaption>
+          </figure>
+          <figure
+            class="pair"
+            data-frame="11-blockers-opp-turn"
+            data-variants="before,a"
+          >
+            <div class="pair-imgs n2">
+              <button
+                type="button"
+                class="shot"
+                data-v="before"
+                aria-label="Open frame 11, Now"
+              >
+                <img
+                  loading="lazy"
+                  src="img/11-blockers-opp-turn.before.jpg"
+                  alt="Blockers opp turn, Now"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-before">Now</span></button
+              ><button
+                type="button"
+                class="shot"
+                data-v="a"
+                aria-label="Open frame 11, Draft, option A"
+              >
+                <img
+                  loading="lazy"
+                  src="img/11-blockers-opp-turn.a.jpg"
+                  alt="Blockers opp turn, Draft, option A"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-a">Draft</span>
+              </button>
+            </div>
+            <figcaption>
+              <span class="fnum">Frame 11</span> Blockers opp turn. Opponent
+              turn, blockers prompt
+            </figcaption>
+          </figure>
+        </article>
+
+        <article class="block">
+          <div class="block-head">
+            <span class="n">Answer 3</span>
+            <h3>Waiting box</h3>
+          </div>
+          <p>
+            A recessed well with a thin border and normal text. I could not
+            catch it alone on the screen, so the first crop shows it under the
+            dim backdrop of a prompt window. In the spectator view the same well
+            holds the Cycle, Leave and Ask buttons; they become paper buttons
+            with a border. Player names are blurred in the spectator frame.
+          </p>
+          <div class="scroll-x">
+            <div class="crops">
+              <figure
+                class="cropcard"
+                data-frame="10-order-triggers-window"
+                data-variants="before,a"
+              >
+                <button
+                  type="button"
+                  class="cropbtn col"
+                  data-v="a"
+                  aria-label="Open frame 10"
+                >
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 545; --w: 208; --h: 75; --s: 1.6"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/10-order-triggers-window.before.jpg"
+                      alt="Order triggers window, Now, detail"
+                    /><span class="tag tag-before">Now</span>
+                  </div>
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 545; --w: 208; --h: 75; --s: 1.6"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/10-order-triggers-window.a.jpg"
+                      alt="Order triggers window, Draft, option A, detail"
+                    /><span class="tag tag-a">Draft</span>
+                  </div>
+                </button>
+                <figcaption>
+                  <span class="fnum">10</span> Waiting box, seen under the
+                  backdrop of the prompt window
+                </figcaption>
+              </figure>
+              <figure
+                class="cropcard"
+                data-frame="17-spectator"
+                data-variants="before,a"
+              >
+                <button
+                  type="button"
+                  class="cropbtn col"
+                  data-v="a"
+                  aria-label="Open frame 17"
+                >
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 650; --w: 208; --h: 120; --s: 1.6"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/17-spectator.before.jpg"
+                      alt="Spectator, Now, detail"
+                    /><span class="tag tag-before">Now</span>
+                  </div>
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 650; --w: 208; --h: 120; --s: 1.6"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/17-spectator.a.jpg"
+                      alt="Spectator, Draft, option A, detail"
+                    /><span class="tag tag-a">Draft</span>
+                  </div>
+                </button>
+                <figcaption>
+                  <span class="fnum">17</span> Spectating box
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+          <figure
+            class="pair"
+            data-frame="17-spectator"
+            data-variants="before,a"
+          >
+            <div class="pair-imgs n2">
+              <button
+                type="button"
+                class="shot"
+                data-v="before"
+                aria-label="Open frame 17, Now"
+              >
+                <img
+                  loading="lazy"
+                  src="img/17-spectator.before.jpg"
+                  alt="Spectator, Now"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-before">Now</span></button
+              ><button
+                type="button"
+                class="shot"
+                data-v="a"
+                aria-label="Open frame 17, Draft, option A"
+              >
+                <img
+                  loading="lazy"
+                  src="img/17-spectator.a.jpg"
+                  alt="Spectator, Draft, option A"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-a">Draft</span>
+              </button>
+            </div>
+            <figcaption>
+              <span class="fnum">Frame 17</span> Spectator
+            </figcaption>
+          </figure>
+        </article>
+
+        <article class="block">
+          <div class="block-head">
+            <span class="n">Answer 6</span>
+            <h3>Phase tracker</h3>
+          </div>
+          <p>
+            A set stop is a flat gold half for you and a flat steel half for the
+            opponent. An unset half keeps the pale sand or paper brown. The
+            label lies over both halves, so the part over steel gets white ink.
+          </p>
+          <div class="scroll-x">
+            <div class="crops">
+              <figure
+                class="cropcard"
+                data-frame="14-phase-tracker"
+                data-variants="before,a"
+              >
+                <button
+                  type="button"
+                  class="cropbtn row"
+                  data-v="a"
+                  aria-label="Open frame 14"
+                >
+                  <div
+                    class="crop"
+                    style="--x: 1284; --y: 0; --w: 156; --h: 570; --s: 1.15"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/14-phase-tracker.before.jpg"
+                      alt="Phase tracker, Now, detail"
+                    /><span class="tag tag-before">Now</span>
+                  </div>
+                  <div
+                    class="crop"
+                    style="--x: 1284; --y: 0; --w: 156; --h: 570; --s: 1.15"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/14-phase-tracker.a.jpg"
+                      alt="Phase tracker, Draft, option A, detail"
+                    /><span class="tag tag-a">Draft</span>
+                  </div>
+                </button>
+                <figcaption>
+                  <span class="fnum">14</span> Opponent turn. Default stops,
+                  plus Upkeep for you and Draw for the opponent. Pointer on your
+                  half of Damage
+                </figcaption>
+              </figure>
+              <figure
+                class="cropcard"
+                data-frame="08-attackers-picked"
+                data-variants="before,a"
+              >
+                <button
+                  type="button"
+                  class="cropbtn row"
+                  data-v="a"
+                  aria-label="Open frame 08"
+                >
+                  <div
+                    class="crop"
+                    style="--x: 1284; --y: 0; --w: 156; --h: 570; --s: 1.15"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/08-attackers-picked.before.jpg"
+                      alt="Attackers picked, Now, detail"
+                    /><span class="tag tag-before">Now</span>
+                  </div>
+                  <div
+                    class="crop"
+                    style="--x: 1284; --y: 0; --w: 156; --h: 570; --s: 1.15"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/08-attackers-picked.a.jpg"
+                      alt="Attackers picked, Draft, option A, detail"
+                    /><span class="tag tag-a">Draft</span>
+                  </div>
+                </button>
+                <figcaption>
+                  <span class="fnum">08</span> Your turn, Attackers is the
+                  current phase
+                </figcaption>
+              </figure>
+              <figure
+                class="cropcard"
+                data-frame="11-blockers-opp-turn"
+                data-variants="before,a"
+              >
+                <button
+                  type="button"
+                  class="cropbtn row"
+                  data-v="a"
+                  aria-label="Open frame 11"
+                >
+                  <div
+                    class="crop"
+                    style="--x: 1284; --y: 0; --w: 156; --h: 570; --s: 1.15"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/11-blockers-opp-turn.before.jpg"
+                      alt="Blockers opp turn, Now, detail"
+                    /><span class="tag tag-before">Now</span>
+                  </div>
+                  <div
+                    class="crop"
+                    style="--x: 1284; --y: 0; --w: 156; --h: 570; --s: 1.15"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/11-blockers-opp-turn.a.jpg"
+                      alt="Blockers opp turn, Draft, option A, detail"
+                    /><span class="tag tag-a">Draft</span>
+                  </div>
+                </button>
+                <figcaption>
+                  <span class="fnum">11</span> Opponent turn, Blockers is the
+                  current phase
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+        </article>
+
+        <article class="block">
+          <div class="block-head">
+            <span class="n">Answer 7</span>
+            <h3>Arrange mode</h3>
+          </div>
+          <p>
+            Paper pills with dark text and a border. The dim layer is a warm
+            brown veil at 22%, not black at 55%. Outlines, "Done" and "Undo" use
+            the deep amber.
+          </p>
+          <figure
+            class="pair"
+            data-frame="15-arrange-mode"
+            data-variants="before,a"
+          >
+            <div class="pair-imgs n2">
+              <button
+                type="button"
+                class="shot"
+                data-v="before"
+                aria-label="Open frame 15, Now"
+              >
+                <img
+                  loading="lazy"
+                  src="img/15-arrange-mode.before.jpg"
+                  alt="Arrange mode, Now"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-before">Now</span></button
+              ><button
+                type="button"
+                class="shot"
+                data-v="a"
+                aria-label="Open frame 15, Draft, option A"
+              >
+                <img
+                  loading="lazy"
+                  src="img/15-arrange-mode.a.jpg"
+                  alt="Arrange mode, Draft, option A"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-a">Draft</span>
+              </button>
+            </div>
+            <figcaption>
+              <span class="fnum">Frame 15</span> Arrange mode
+            </figcaption>
+          </figure>
+          <figure
+            class="pair"
+            data-frame="16-arrange-area-lifted"
+            data-variants="before,a"
+          >
+            <div class="pair-imgs n2">
+              <button
+                type="button"
+                class="shot"
+                data-v="before"
+                aria-label="Open frame 16, Now"
+              >
+                <img
+                  loading="lazy"
+                  src="img/16-arrange-area-lifted.before.jpg"
+                  alt="Arrange area lifted, Now"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-before">Now</span></button
+              ><button
+                type="button"
+                class="shot"
+                data-v="a"
+                aria-label="Open frame 16, Draft, option A"
+              >
+                <img
+                  loading="lazy"
+                  src="img/16-arrange-area-lifted.a.jpg"
+                  alt="Arrange area lifted, Draft, option A"
+                  width="1440"
+                  height="900"
+                /><span class="tag tag-a">Draft</span>
+              </button>
+            </div>
+            <figcaption>
+              <span class="fnum">Frame 16</span> Arrange area lifted. The log
+              feed is lifted
+            </figcaption>
+          </figure>
+        </article>
+
+        <article class="block">
+          <div class="block-head">
+            <span class="n">Answer 8</span>
+            <h3>Damage in the log</h3>
+          </div>
+          <p>
+            The chip is solid red with white text. The plain "Damage:" line uses
+            the deeper red, because it now sits on the frame tone.
+          </p>
+          <div class="scroll-x">
+            <div class="crops">
+              <figure
+                class="cropcard"
+                data-frame="13-log-damage-chip"
+                data-variants="before,a"
+              >
+                <button
+                  type="button"
+                  class="cropbtn row"
+                  data-v="a"
+                  aria-label="Open frame 13"
+                >
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 130; --w: 208; --h: 300; --s: 1.5"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/13-log-damage-chip.before.jpg"
+                      alt="Log damage chip, Now, detail"
+                    /><span class="tag tag-before">Now</span>
+                  </div>
+                  <div
+                    class="crop"
+                    style="--x: 0; --y: 130; --w: 208; --h: 300; --s: 1.5"
+                  >
+                    <img
+                      loading="lazy"
+                      src="img/13-log-damage-chip.a.jpg"
+                      alt="Log damage chip, Draft, option A, detail"
+                    /><span class="tag tag-a">Draft</span>
+                  </div>
+                </button>
+                <figcaption>
+                  <span class="fnum">13</span> Log after a Lightning Bolt
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section aria-labelledby="h-extra">
+        <h2 id="h-extra">Added without a question</h2>
+        <p>
+          These follow from your answers or from the November rules, but you did
+          not decide them. Say no to any of them.
+        </p>
+        <ul>
+          <li>
+            Tracker: the white ink over a steel half, and set stops at full
+            strength on past phases too. Without them the label on a steel half
+            is not readable.
+          </li>
+          <li>
+            Tracker, current phase: the two halves move 14px out, so the phase
+            name and its help line stay on the paper centre. The glow around the
+            tile becomes a small shadow.
+          </li>
+          <li>
+            Pass priority: the gold glow around the button is removed. The
+            button itself is the same.
+          </li>
+          <li>
+            Disabled primary key: a faded fill, so it does not look like a
+            normal key.
+          </li>
+          <li>
+            Progress bead next to "Confirm": deep amber when filled. Cream on
+            sand was too weak.
+          </li>
+          <li>
+            Key caps (the small "SPACE", "ESC", "1" marks): a light tint and a
+            thin edge.
+          </li>
+          <li>
+            Prompt fields and wells: paper fill with the field border of the
+            theme. I saw none in play, so this one is not verified.
+          </li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="h-limits">
+        <h2 id="h-limits">Checked and not checked</h2>
+        <ul>
+          <li>
+            axe contrast check with the draft: 0 failures in four states (your
+            priority on the opponent turn, attackers prompt, opening hand,
+            mulligan with a card picked), and in the coin toss with the red
+            "Play first".
+          </li>
+          <li>
+            Chrome only. The draft needs <code>:has()</code>,
+            <code>translate</code>, <code>color-mix()</code> and
+            <code>background-clip: text</code>. Firefox and Safari support them
+            in current versions, but I did not run them.
+          </li>
+          <li>
+            Not seen with the draft: discard to hand size, scry or pile prompts,
+            number fields, a warning key, two items on the stack, chat.
+          </li>
+          <li>
+            Not changed: the gold wash on top of the hand tray (the site's "your
+            move" cue), the hidden card label in the spectator view (2.58:1),
+            "Concede" in the concede dialog (2.79:1), the "size" label in the
+            board menu (2.56:1).
+          </li>
+          <li>The victory screen needs no change (frame 18).</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="h-css">
+        <h2 id="h-css">The candidate stylesheet</h2>
+        <p>
+          Section 1 belongs in <code>tokens.css</code>, the rest in the
+          hand-written part of <code>light.css</code>. The section comments are
+          for this review; the project rule forbids them in the code. The fix
+          also removes the dead rules: <code>.wr-game-grid</code>,
+          <code>[data-half]</code>, <code>.wr-ds-active</code>, and it
+          regenerates the generated block.
+        </p>
+        <div class="codebox">
+          <div class="codebar">
+            <span>draft.css</span
+            ><button type="button" data-copy="css-0">Copy</button>
+          </div>
+          <pre id="css-0" tabindex="0">
+/* Draft for the new game UI, 12 December 2026. Candidate rules for src/theme/tokens.css (section 1) and src/theme/light.css. */
+
+/* 1. Prompt tokens. Answers 1, 2 and 3. Paper keys (option A). */
+html[data-elt-theme="light"] {
+  --color-key-panel: var(--elt-decision);
+  --color-key-well: #dad3c5;
+  --color-key: #f9f6f1;
+  --color-key-hover: #efe9dd;
+  --color-key-emph: #ffffff;
+  --color-key-emph-hover: #f4efe6;
+  --color-key-source: #e0cda3;
+  --color-key-lit: var(--es-chosen);
+  --color-key-lit-hover: #f8e9c2;
+  --color-key-lit-ink: var(--es-gold-ink);
+  --color-key-lit-soft: #6a5836;
+  --color-key-ring: #7f6f52;
+  --color-key-ink: var(--color-text-primary);
+  --color-key-ink-soft: #4a4138;
+  --color-key-cap-ink: var(--color-text-secondary);
+  --color-key-gold-down: #c98f14;
+  --color-key-red: #b3261e;
+  --color-key-red-hover: #9c1f18;
+  --color-key-combat: #b93a2b;
+  --color-key-combat-hover: #a23124;
+  --shadow-key-edge: inset 0 -2px 0 #3b2a1033;
+  --shadow-key-edge-down: inset 0 -1px 0 #3b2a1033;
+  --shadow-key-lift: 0 0 #0000;
+  --shadow-card-warm: 0 2px 4px #0000002e, 0 4px 10px #50280a1f;
+  --color-stop-opp-ink: var(--color-skip);
+  --elt-key-edge: #cdb98d;
+  --elt-key-combat-ink: #8a1f15;
+}
+
+/* 2. Prompt panel, popover and prompt window. Answer 1: flat sand, a thin edge, a 2px line on top, no lift, no glow. */
+html[data-elt-theme="light"] .pk-frame[data-state="question"] {
+  box-shadow:
+    inset 0 2px 0 var(--color-accent-hover),
+    inset 0 0 0 1px var(--elt-key-edge);
+}
+
+html[data-elt-theme="light"]
+  .pk-frame[data-tone="ceremony"][data-state="question"] {
+  box-shadow:
+    inset 0 2px 0 var(--color-key-red),
+    inset 0 0 0 1px var(--elt-key-edge);
+}
+
+html[data-elt-theme="light"] .pk-frame[data-state="board"] {
+  box-shadow: inset 0 0 0 1px var(--elt-key-edge);
+}
+
+html[data-elt-theme="light"]
+  .pk-frame:is([data-state="question"], [data-state="board"])
+  .pk-eyebrow {
+  color: oklch(28% 0.1 30);
+}
+
+html[data-elt-theme="light"] .pk-source {
+  color: var(--color-text-secondary);
+}
+
+html[data-elt-theme="light"] .pk-panel {
+  box-shadow:
+    0 0 0 1px var(--elt-key-edge),
+    0 12px 28px -12px #3b2a1073;
+}
+
+html[data-elt-theme="light"] .pk-panel[data-yours] {
+  box-shadow:
+    inset 0 2px 0 var(--pk-top, var(--color-accent-hover)),
+    0 0 0 1px var(--elt-key-edge),
+    0 12px 28px -12px #3b2a1073;
+}
+
+/* 3. Waiting box. Answer 3: a recessed well, one step deeper than the frame tone. Also the spectator buttons inside it. */
+html[data-elt-theme="light"]
+  .pk-frame:is(
+    [data-state="elsewhere"],
+    [data-state="waiting"],
+    [data-state="idle"]
+  ) {
+  box-shadow:
+    inset 0 0 0 1px var(--color-border-default),
+    inset 0 1px 2px #3b2a101f;
+}
+
+html[data-elt-theme="light"] .pk-waiting-dots &gt; span {
+  background: var(--color-skip);
+}
+
+html[data-elt-theme="light"]
+  .pk-frame:is(
+    [data-state="elsewhere"],
+    [data-state="waiting"],
+    [data-state="idle"]
+  )
+  button {
+  background: var(--es-raise);
+  border-color: var(--color-border-default);
+  color: var(--color-text-secondary);
+}
+
+/* 4. Keys. Answer 2: paper keys. The emphasised row and the Keep row are red with white ink. Picked state, key caps, tones, disabled. */
+html[data-elt-theme="light"]
+  :is(
+    .pk-row[data-picked],
+    .pk-key[aria-pressed="true"],
+    .pk-pile[data-picked]
+  ) {
+  box-shadow:
+    inset 0 0 0 1.5px var(--es-chosen-edge),
+    var(--pk-e, var(--shadow-key-edge));
+}
+
+html[data-elt-theme="light"]
+  :is(
+    .pk-row,
+    .pk-key,
+    .pk-pile,
+    .pk-primary[data-variant="quiet"],
+    .pk-primary[data-variant="danger"]
+  )
+  [data-testid="kcap"] {
+  background: #3b2a1014;
+  box-shadow: inset 0 0 0 1px #3b2a1029;
+}
+
+html[data-elt-theme="light"]
+  .pk-row[data-emphasis="primary"]:not([data-picked]) {
+  background: var(--color-key-red);
+}
+
+html[data-elt-theme="light"]
+  .pk-row[data-emphasis="primary"]:not([data-picked]):has(
+    &gt; .pk-row-hit:hover
+  ) {
+  background: var(--color-key-red-hover);
+}
+
+html[data-elt-theme="light"]
+  .pk-row:is([data-emphasis="primary"], [data-emphasis="ceremony"]):not(
+    [data-picked]
+  )
+  :is(.pk-row-label, [data-testid="kcap"]) {
+  color: #ffffff;
+}
+
+html[data-elt-theme="light"]
+  .pk-row:is([data-emphasis="primary"], [data-emphasis="ceremony"]):not(
+    [data-picked]
+  )
+  [data-testid="kcap"] {
+  background: #00000033;
+  box-shadow: none;
+}
+
+html[data-elt-theme="light"]
+  .pk-primary:is([data-variant="combat"], [data-variant="ceremony"]) {
+  color: #ffffff;
+}
+
+html[data-elt-theme="light"]
+  .pk-primary.pk-pass[data-variant="default"]:not([aria-disabled]) {
+  box-shadow:
+    var(--pk-e, var(--shadow-key-edge)),
+    inset 0 1px 0 var(--pk-hi, transparent);
+}
+
+html[data-elt-theme="light"] .pk-primary[aria-disabled] {
+  color: var(--color-text-secondary);
+}
+
+html[data-elt-theme="light"]
+  .pk-primary[data-variant="danger"]:not([aria-disabled]):hover {
+  background: #fbd0c9;
+}
+
+html[data-elt-theme="light"] .pk-primary[data-variant="warning"] {
+  background: var(--color-warning-muted);
+  color: var(--color-warning-ink);
+}
+
+html[data-elt-theme="light"]
+  .pk-primary[data-variant="warning"]:not([aria-disabled]):hover {
+  background: #fbdfa5;
+}
+
+html[data-elt-theme="light"] .pk-key[data-tone="warning"],
+html[data-elt-theme="light"]
+  .pk-key[data-tone="warning"]:not([aria-disabled]):hover {
+  color: var(--color-warning-ink);
+}
+
+html[data-elt-theme="light"]
+  .pk-key[data-tone="warning"]:not([aria-disabled]):hover {
+  background: #fbdfa5;
+}
+
+html[data-elt-theme="light"] .pk-key[data-tone="combat"],
+html[data-elt-theme="light"]
+  .pk-key[data-tone="combat"]:not([aria-disabled]):hover {
+  color: var(--elt-key-combat-ink);
+}
+
+html[data-elt-theme="light"] .pk-primary[aria-disabled] {
+  background: color-mix(in srgb, var(--color-key) 55%, transparent);
+}
+
+/* 5. Progress beads, picked tiles and fields inside a prompt. */
+html[data-elt-theme="light"] .pk-pp {
+  --pk-pp-fill: var(--color-accent-chrome);
+  --pk-pp-bg: var(--color-surface);
+}
+
+html[data-elt-theme="light"] .pk-pp-bead[data-filled] {
+  box-shadow: none;
+}
+
+html[data-elt-theme="light"] .pk-tile[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 3px var(--color-accent-hover),
+    0 6px 14px #0000004d;
+}
+
+html[data-elt-theme="light"] .pk-tick[data-on] {
+  border-color: var(--es-chosen-edge);
+}
+
+html[data-elt-theme="light"]
+  :is(.pk-well, .pk-field, .pk-tally-pill, .pk-chip[data-off]) {
+  box-shadow: inset 0 0 0 1px var(--elt-field-border);
+}
+
+html[data-elt-theme="light"] .pk-field {
+  background: var(--color-surface);
+}
+
+/* 6. Battlefield halves. Answer 4: both in the table tone, a 3px line on the half with the turn, no wash. */
+html[data-elt-theme="light"] [data-turn][data-board-view] {
+  --gradient-half-self: none;
+  --gradient-half-opponent: none;
+  background-color: var(--color-void);
+  box-shadow: none;
+}
+
+html[data-elt-theme="light"] [data-turn="mine"][data-board-view="own"] {
+  box-shadow: inset 0 -3px var(--color-accent);
+}
+
+html[data-elt-theme="light"] [data-turn="opp"][data-board-view="other"] {
+  box-shadow: inset 0 3px var(--color-stop-opp);
+}
+
+/* 7. Frame tone. Answer 5: every panel area, wherever the user puts it. Controls take the table tone. */
+html[data-elt-theme="light"] .wr-layout-root {
+  --color-surface: var(--color-void);
+}
+
+html[data-elt-theme="light"] .wr-leaf--panel {
+  background: var(--elt-rail);
+}
+
+html[data-elt-theme="light"] .wr-leaf--panel [data-log-area] {
+  background: transparent;
+}
+
+/* 8. Phase tracker. Answer 6: a set stop is a flat gold or steel half. White ink over the steel half. Current phase without glow. */
+html[data-elt-theme="light"]
+  .wr-phase-bar--vertical
+  .wr-pb-blade--mine.is-set
+  .wr-pb-blade-face {
+  background: var(--color-accent);
+  box-shadow: none;
+}
+
+html[data-elt-theme="light"]
+  .wr-phase-bar--vertical
+  .wr-pb-blade--opp.is-set
+  .wr-pb-blade-face {
+  background: var(--color-stop-opp);
+  box-shadow: none;
+}
+
+html[data-elt-theme="light"]
+  .wr-phase-bar--vertical
+  .wr-pb-glide[data-turn="opp"]
+  .wr-pb-corner {
+  border-color: var(--color-stop-opp);
+}
+
+html[data-elt-theme="light"]
+  .wr-phase-bar--vertical
+  .wr-pb:has(.wr-pb-blade--opp.is-set)
+  .wr-pb-label
+  &gt; span:not(.sr-only) {
+  background: linear-gradient(
+    90deg,
+    var(--color-text-primary) calc(50% - 5px),
+    #ffffff calc(50% - 5px)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html[data-elt-theme="light"]
+  .wr-phase-bar--vertical
+  .wr-pb-blade.is-set
+  .wr-pb-blade-face {
+  opacity: 1;
+}
+
+html[data-elt-theme="light"]
+  .wr-phase-bar--vertical
+  .wr-pb--current
+  .wr-pb-blade--mine
+  .wr-pb-blade-face {
+  translate: -14px 0;
+}
+
+html[data-elt-theme="light"]
+  .wr-phase-bar--vertical
+  .wr-pb--current
+  .wr-pb-blade--opp
+  .wr-pb-blade-face {
+  translate: 14px 0;
+}
+
+html[data-elt-theme="light"] .wr-phase-bar--vertical .wr-pb-glide {
+  box-shadow: 0 3px 8px -4px #3b2a1073;
+}
+
+/* 9. Arrange mode. Answer 7: light pills with dark text, a warm veil, deep amber outlines and actions. */
+html[data-elt-theme="light"] :is(.wr-map-label, .wr-map-chip) {
+  background: var(--es-raise);
+  color: var(--color-text-primary);
+  box-shadow: 0 0 0 1px var(--color-border-strong);
+}
+
+html[data-elt-theme="light"] .wr-arrange-btn--primary,
+html[data-elt-theme="light"] .wr-tree-notice-undo {
+  color: var(--color-accent-chrome);
+}
+
+html[data-elt-theme="light"] .wr-map {
+  background: #4a371f38;
+}
+
+html[data-elt-theme="light"] .wr-map-leaf {
+  border-color: color-mix(in srgb, var(--color-accent-chrome) 55%, transparent);
+}
+
+html[data-elt-theme="light"] .wr-map-leaf--lifted {
+  border-color: color-mix(in srgb, var(--color-accent-chrome) 85%, transparent);
+}
+
+html[data-elt-theme="light"] .wr-map-leaf--moved {
+  border-color: var(--color-accent-chrome);
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+
+html[data-elt-theme="light"] [data-arranging] .wr-map-bar {
+  background: color-mix(in srgb, var(--color-accent-chrome) 30%, transparent);
+}
+
+html[data-elt-theme="light"] .wr-map-bar.is-lit {
+  background: var(--color-accent-chrome);
+}
+
+html[data-elt-theme="light"] .wr-arrange-bar {
+  background: var(--es-raise);
+  border-color: color-mix(in srgb, var(--color-accent-chrome) 55%, transparent);
+  box-shadow: 0 8px 20px -10px #3b2a1080;
+}
+
+html[data-elt-theme="light"] .wr-arrange-btn {
+  border-color: var(--color-border-default);
+}
+
+/* 10. Damage in the log. Answer 8: white on red. The damage line gets the deeper red. */
+html[data-elt-theme="light"] .gl-damage-chip {
+  background: var(--color-error);
+  border-color: var(--color-error);
+  color: #ffffff;
+}
+
+html[data-elt-theme="light"] .gl-damage-chip &gt; span {
+  opacity: 1 !important;
+}
+
+html[data-elt-theme="light"] .gl-row-damage {
+  color: var(--color-error-ink);
+}
+</pre>
+        </div>
+      </section>
+
+      <section aria-labelledby="h-all">
+        <h2 id="h-all">All frames</h2>
+        <p>
+          Each opens with the draft. Press <b>1</b> for the state as it is now.
+        </p>
+        <div class="thumbs">
+          <figure
+            class="thumb"
+            data-frame="01-coin-toss"
+            data-variants="before,a"
+          >
+            <button
+              type="button"
+              class="shot"
+              data-v="a"
+              aria-label="Open frame 01"
+            >
+              <img
+                loading="lazy"
+                src="img/01-coin-toss.a.jpg"
+                alt="Coin toss, draft"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">01</span> Coin toss</figcaption>
+          </figure>
+          <figure
+            class="thumb"
+            data-frame="02-opening-hand"
+            data-variants="before,a"
+          >
+            <button
+              type="button"
+              class="shot"
+              data-v="a"
+              aria-label="Open frame 02"
+            >
+              <img
+                loading="lazy"
+                src="img/02-opening-hand.a.jpg"
+                alt="Opening hand, draft"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">02</span> Opening hand</figcaption>
+          </figure>
+          <figure
+            class="thumb"
+            data-frame="03-mulligan-card-picked"
+            data-variants="before,a"
+          >
+            <button
+              type="button"
+              class="shot"
+              data-v="a"
+              aria-label="Open frame 03"
+            >
+              <img
+                loading="lazy"
+                src="img/03-mulligan-card-picked.a.jpg"
+                alt="Mulligan card picked, draft"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">03</span> Mulligan card picked
+            </figcaption>
+          </figure>
+          <figure
+            class="thumb"
+            data-frame="04-your-turn"
+            data-variants="before,a"
+          >
+            <button
+              type="button"
+              class="shot"
+              data-v="a"
+              aria-label="Open frame 04"
+            >
+              <img
+                loading="lazy"
+                src="img/04-your-turn.a.jpg"
+                alt="Your turn, draft"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">04</span> Your turn</figcaption>
+          </figure>
+          <figure
+            class="thumb"
+            data-frame="05-cast-choice-popover"
+            data-variants="before,a"
+          >
+            <button
+              type="button"
+              class="shot"
+              data-v="a"
+              aria-label="Open frame 05"
+            >
+              <img
+                loading="lazy"
+                src="img/05-cast-choice-popover.a.jpg"
+                alt="Cast choice popover, draft"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">05</span> Cast choice popover
+            </figcaption>
+          </figure>
+          <figure
+            class="thumb"
+            data-frame="06-target-prompt"
+            data-variants="before,a"
+          >
+            <button
+              type="button"
+              class="shot"
+              data-v="a"
+              aria-label="Open frame 06"
+            >
+              <img
+                loading="lazy"
+                src="img/06-target-prompt.a.jpg"
+                alt="Target prompt, draft"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">06</span> Target prompt</figcaption>
+          </figure>
+          <figure
+            class="thumb"
+            data-frame="07-mana-payment"
+            data-variants="before,a"
+          >
+            <button
+              type="button"
+              class="shot"
+              data-v="a"
+              aria-label="Open frame 07"
+            >
+              <img
+                loading="lazy"
+                src="img/07-mana-payment.a.jpg"
+                alt="Mana payment, draft"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">07</span> Mana payment</figcaption>
+          </figure>
+          <figure
+            class="thumb"
+            data-frame="08-attackers-picked"
+            data-variants="before,a"
+          >
+            <button
+              type="button"
+              class="shot"
+              data-v="a"
+              aria-label="Open frame 08"
+            >
+              <img
+                loading="lazy"
+                src="img/08-attackers-picked.a.jpg"
+                alt="Attackers picked, draft"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">08</span> Attackers picked
+            </figcaption>
+          </figure>
+          <figure
+            class="thumb"
+            data-frame="09-attack-declared"
+            data-variants="before,a"
+          >
+            <button
+              type="button"
+              class="shot"
+              data-v="a"
+              aria-label="Open frame 09"
+            >
+              <img
+                loading="lazy"
+                src="img/09-attack-declared.a.jpg"
+                alt="Attack declared, draft"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">09</span> Attack declared
+            </figcaption>
+          </figure>
+          <figure
+            class="thumb"
+            data-frame="10-order-triggers-window"
+            data-variants="before,a"
+          >
+            <button
+              type="button"
+              class="shot"
+              data-v="a"
+              aria-label="Open frame 10"
+            >
+              <img
+                loading="lazy"
+                src="img/10-order-triggers-window.a.jpg"
+                alt="Order triggers window, draft"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">10</span> Order triggers window
+            </figcaption>
+          </figure>
+          <figure
+            class="thumb"
+            data-frame="11-blockers-opp-turn"
+            data-variants="before,a"
+          >
+            <button
+              type="button"
+              class="shot"
+              data-v="a"
+              aria-label="Open frame 11"
+            >
+              <img
+                loading="lazy"
+                src="img/11-blockers-opp-turn.a.jpg"
+                alt="Blockers opp turn, draft"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">11</span> Blockers opp turn
+            </figcaption>
+          </figure>
+          <figure
+            class="thumb"
+            data-frame="12-opp-turn-stack"
+            data-variants="before,a"
+          >
+            <button
+              type="button"
+              class="shot"
+              data-v="a"
+              aria-label="Open frame 12"
+            >
+              <img
+                loading="lazy"
+                src="img/12-opp-turn-stack.a.jpg"
+                alt="Opp turn stack, draft"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">12</span> Opp turn stack</figcaption>
+          </figure>
+          <figure
+            class="thumb"
+            data-frame="13-log-damage-chip"
+            data-variants="before,a"
+          >
+            <button
+              type="button"
+              class="shot"
+              data-v="a"
+              aria-label="Open frame 13"
+            >
+              <img
+                loading="lazy"
+                src="img/13-log-damage-chip.a.jpg"
+                alt="Log damage chip, draft"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">13</span> Log damage chip
+            </figcaption>
+          </figure>
+          <figure
+            class="thumb"
+            data-frame="14-phase-tracker"
+            data-variants="before,a"
+          >
+            <button
+              type="button"
+              class="shot"
+              data-v="a"
+              aria-label="Open frame 14"
+            >
+              <img
+                loading="lazy"
+                src="img/14-phase-tracker.a.jpg"
+                alt="Phase tracker, draft"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">14</span> Phase tracker</figcaption>
+          </figure>
+          <figure
+            class="thumb"
+            data-frame="15-arrange-mode"
+            data-variants="before,a"
+          >
+            <button
+              type="button"
+              class="shot"
+              data-v="a"
+              aria-label="Open frame 15"
+            >
+              <img
+                loading="lazy"
+                src="img/15-arrange-mode.a.jpg"
+                alt="Arrange mode, draft"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">15</span> Arrange mode</figcaption>
+          </figure>
+          <figure
+            class="thumb"
+            data-frame="16-arrange-area-lifted"
+            data-variants="before,a"
+          >
+            <button
+              type="button"
+              class="shot"
+              data-v="a"
+              aria-label="Open frame 16"
+            >
+              <img
+                loading="lazy"
+                src="img/16-arrange-area-lifted.a.jpg"
+                alt="Arrange area lifted, draft"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption>
+              <span class="fnum">16</span> Arrange area lifted
+            </figcaption>
+          </figure>
+          <figure
+            class="thumb"
+            data-frame="17-spectator"
+            data-variants="before,a"
+          >
+            <button
+              type="button"
+              class="shot"
+              data-v="a"
+              aria-label="Open frame 17"
+            >
+              <img
+                loading="lazy"
+                src="img/17-spectator.a.jpg"
+                alt="Spectator, draft"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">17</span> Spectator</figcaption>
+          </figure>
+          <figure
+            class="thumb"
+            data-frame="18-victory"
+            data-variants="before,a"
+          >
+            <button
+              type="button"
+              class="shot"
+              data-v="a"
+              aria-label="Open frame 18"
+            >
+              <img
+                loading="lazy"
+                src="img/18-victory.a.jpg"
+                alt="Victory, draft"
+                width="1440"
+                height="900"
+              />
+            </button>
+            <figcaption><span class="fnum">18</span> Victory</figcaption>
+          </figure>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="lb" aria-labelledby="lb-title">
+      <div class="lb-bar">
+        <span class="lb-title" id="lb-title"></span>
+        <button type="button" data-lb="before" aria-pressed="false">Now</button>
+        <button type="button" data-lb="a" aria-pressed="true">
+          Draft, option A
+        </button>
+        <span class="hint">1, 2 or arrow keys</span>
+        <button type="button" id="lb-close">Close</button>
+      </div>
+      <div class="lb-img"><img id="lb-img" alt="" /></div>
+    </dialog>
+    <script>
+      (() => {
+        const lb = document.getElementById("lb");
+        const img = document.getElementById("lb-img");
+        const title = document.getElementById("lb-title");
+        const btns = [...lb.querySelectorAll("[data-lb]")];
+        const names = { before: "now", a: "draft" };
+        let frame = "";
+        let avail = [];
+        let cur = "a";
+        const label = (f) =>
+          "Frame " + f.slice(0, 2) + ": " + f.slice(3).replace(/-/g, " ");
+        const show = (v) => {
+          if (!avail.includes(v)) return;
+          cur = v;
+          img.src = "img/" + frame + "." + v + ".jpg";
+          img.alt = label(frame) + ", " + names[v];
+          for (const b of btns)
+            b.setAttribute("aria-pressed", String(b.dataset.lb === v));
+        };
+        document.addEventListener("click", (e) => {
+          const copy = e.target.closest("[data-copy]");
+          if (copy) {
+            const text = document.getElementById(copy.dataset.copy).textContent;
+            navigator.clipboard.writeText(text).then(
+              () => {
+                copy.textContent = "Copied";
+              },
+              () => {
+                copy.textContent = "Select the text and copy it";
+              },
+            );
+            setTimeout(() => {
+              copy.textContent = "Copy";
+            }, 2500);
+            return;
+          }
+          const btn = e.target.closest(".shot, .cropbtn");
+          if (!btn) return;
+          const fig = btn.closest("[data-frame]");
+          if (!fig) return;
+          frame = fig.dataset.frame;
+          avail = fig.dataset.variants.split(",");
+          for (const b of btns) {
+            b.hidden = !avail.includes(b.dataset.lb);
+            if (b.dataset.lb === "a")
+              b.textContent = avail.includes("b") ? "Draft, option A" : "Draft";
+          }
+          title.textContent = label(frame);
+          show(btn.dataset.v || "a");
+          lb.showModal();
+        });
+        for (const b of btns)
+          b.addEventListener("click", () => show(b.dataset.lb));
+        document
+          .getElementById("lb-close")
+          .addEventListener("click", () => lb.close());
+        lb.addEventListener("click", (e) => {
+          if (e.target === lb) lb.close();
+        });
+        lb.addEventListener("keydown", (e) => {
+          const order = ["before", "a", "b"].filter((v) => avail.includes(v));
+          const i = order.indexOf(cur);
+          if (e.key === "1") show("before");
+          else if (e.key === "2") show("a");
+          else if (e.key === "3") show("b");
+          else if (e.key === "ArrowLeft" && i > 0) show(order[i - 1]);
+          else if (e.key === "ArrowRight" && i < order.length - 1)
+            show(order[i + 1]);
+          else return;
+          e.preventDefault();
+        });
+      })();
+    </script>
+  </body>
+</html>
