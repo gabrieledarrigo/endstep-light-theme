@@ -1051,57 +1051,146 @@ html[data-elt-theme="light"] .wr-phase-bar--vertical {
   background: none;
 }
 
-html[data-elt-theme="light"] .wr-phase-bar--vertical .wr-pb {
+html[data-elt-theme="light"] .wr-phase-bar--vertical .wr-pb,
+html[data-elt-theme="light"] .wr-phase-bar--vertical .wr-pb--past {
   background: var(--color-surface);
-  border-color: var(--color-border-strong);
+  border-color: var(--color-border-default);
+  opacity: 1;
 }
 
 html[data-elt-theme="light"] .wr-phase-bar--vertical .wr-pb--current {
   background: var(--es-raise);
 }
 
-html[data-elt-theme="light"] .wr-phase-bar--vertical .wr-pb-label {
-  text-shadow: none;
-  color: var(--color-text-secondary);
-}
-
-html[data-elt-theme="light"] .wr-phase-bar--vertical .wr-pb--past {
+html[data-elt-theme="light"]
+  .wr-phase-bar--vertical
+  .wr-pb
+  .wr-pb-blade
+  .wr-pb-blade-face {
+  clip-path: none;
+  left: 0;
+  width: 100%;
   opacity: 1;
-  background: transparent;
-  border-color: var(--color-border-default);
+  box-shadow: none;
 }
 
+html[data-elt-theme="light"]
+  .wr-phase-bar--vertical
+  .wr-pb
+  .wr-pb-blade:not(.is-set)
+  .wr-pb-blade-face {
+  background: transparent;
+}
+
+html[data-elt-theme="light"]
+  .wr-phase-bar--vertical
+  .wr-pb
+  .wr-pb-blade--mine.is-set
+  .wr-pb-blade-face {
+  background: var(--color-accent);
+  box-shadow: none;
+}
+
+html[data-elt-theme="light"]
+  .wr-phase-bar--vertical
+  .wr-pb
+  .wr-pb-blade--opp.is-set
+  .wr-pb-blade-face {
+  background: var(--elt-blade-opp-set);
+  box-shadow: none;
+}
+
+html[data-elt-theme="light"]
+  .wr-phase-bar--vertical
+  .wr-pb
+  button.wr-pb-blade--mine:not(.is-set):hover
+  .wr-pb-blade-face {
+  background: color-mix(in srgb, var(--color-accent) 35%, transparent);
+  box-shadow: none;
+}
+
+html[data-elt-theme="light"]
+  .wr-phase-bar--vertical
+  .wr-pb
+  button.wr-pb-blade--opp:not(.is-set):hover
+  .wr-pb-blade-face {
+  background: color-mix(in srgb, var(--elt-blade-opp-set) 50%, transparent);
+}
+
+html[data-elt-theme="light"]
+  .wr-phase-bar--vertical
+  .wr-pb--current
+  .wr-pb-blade
+  .wr-pb-blade-face {
+  transform: none;
+  translate: none;
+  width: 25px;
+}
+
+html[data-elt-theme="light"]
+  .wr-phase-bar--vertical
+  .wr-pb--current
+  .wr-pb-blade--opp
+  .wr-pb-blade-face {
+  left: auto;
+  right: 0;
+}
+
+html[data-elt-theme="light"] .wr-phase-bar--vertical .wr-pb .wr-pb-label,
 html[data-elt-theme="light"]
   .wr-phase-bar--vertical
   .wr-pb--past:not(:has(.is-set))
-  .wr-pb-label {
+  .wr-pb-label,
+html[data-elt-theme="light"]
+  .wr-phase-bar--vertical
+  .wr-pb:has(.wr-pb-blade--opp.is-set)
+  .wr-pb-label
+  > span:not(.sr-only) {
+  background: none;
+  color: var(--color-text-primary);
+  text-shadow: none;
+}
+
+html[data-elt-theme="light"] .wr-phase-bar--vertical .wr-pb .wr-pb-now-name {
+  font-family: inherit;
+  font-style: normal;
+  font-size: 0.703rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+  text-shadow: none;
+}
+
+html[data-elt-theme="light"] .wr-phase-bar--vertical .wr-pb .wr-pb-now-help {
+  font-family: inherit;
+  font-style: normal;
+  font-size: 0.66rem;
+  color: var(--color-text-primary);
+}
+
+html[data-elt-theme="light"] .wr-phase-bar--vertical .wr-pb-section-label {
+  font-family: inherit;
+  font-style: normal;
+  font-size: 0.625rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--color-text-secondary);
 }
 
+html[data-elt-theme="light"] .wr-phase-bar--vertical .wr-pb-glide,
 html[data-elt-theme="light"]
   .wr-phase-bar--vertical
-  .wr-pb-blade--opp:not(.is-set)
-  .wr-pb-blade-face {
-  background: var(--elt-blade-opp);
+  .wr-pb-glide[data-turn="opp"] {
+  border-color: var(--color-border-strong);
+  box-shadow: none;
 }
 
 html[data-elt-theme="light"]
   .wr-phase-bar--vertical
-  button.wr-pb-blade--mine:not(.is-set):hover
-  .wr-pb-blade-face {
-  background: color-mix(in srgb, var(--color-accent) 30%, transparent);
-}
-
-html[data-elt-theme="light"]
-  .wr-phase-bar--vertical
-  button.wr-pb-blade--opp:not(.is-set):hover
-  .wr-pb-blade-face {
-  background: color-mix(in srgb, var(--color-stop-opp) 22%, transparent);
-}
-
-html[data-elt-theme="light"] .wr-phase-bar--vertical .wr-pb-section-label,
-html[data-elt-theme="light"] .wr-phase-bar--vertical .wr-pb-now-help {
-  color: var(--color-accent-chrome);
+  .wr-pb-glide
+  .wr-pb-corner {
+  display: none;
 }
 
 html[data-elt-theme="light"] [aria-label="Pass priority shortcuts"] button {
@@ -1376,71 +1465,6 @@ html[data-elt-theme="light"] .wr-leaf--panel [data-log-area] {
   background: transparent;
 }
 
-html[data-elt-theme="light"]
-  .wr-phase-bar--vertical
-  .wr-pb-blade--mine.is-set
-  .wr-pb-blade-face {
-  background: var(--color-accent);
-  box-shadow: none;
-}
-
-html[data-elt-theme="light"]
-  .wr-phase-bar--vertical
-  .wr-pb-blade--opp.is-set
-  .wr-pb-blade-face {
-  background: var(--color-stop-opp);
-  box-shadow: none;
-}
-
-html[data-elt-theme="light"]
-  .wr-phase-bar--vertical
-  .wr-pb-glide[data-turn="opp"]
-  .wr-pb-corner {
-  border-color: var(--color-stop-opp);
-}
-
-html[data-elt-theme="light"]
-  .wr-phase-bar--vertical
-  .wr-pb:has(.wr-pb-blade--opp.is-set)
-  .wr-pb-label
-  > span:not(.sr-only) {
-  background: linear-gradient(
-    90deg,
-    var(--color-text-primary) calc(50% - 5px),
-    #ffffff calc(50% - 5px)
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-html[data-elt-theme="light"]
-  .wr-phase-bar--vertical
-  .wr-pb-blade.is-set
-  .wr-pb-blade-face {
-  opacity: 1;
-}
-
-html[data-elt-theme="light"]
-  .wr-phase-bar--vertical
-  .wr-pb--current
-  .wr-pb-blade--mine
-  .wr-pb-blade-face {
-  translate: -14px 0;
-}
-
-html[data-elt-theme="light"]
-  .wr-phase-bar--vertical
-  .wr-pb--current
-  .wr-pb-blade--opp
-  .wr-pb-blade-face {
-  translate: 14px 0;
-}
-
-html[data-elt-theme="light"] .wr-phase-bar--vertical .wr-pb-glide {
-  box-shadow: 0 3px 8px -4px #3b2a1073;
-}
-
 html[data-elt-theme="light"] :is(.wr-map-label, .wr-map-chip) {
   background: var(--es-raise);
   color: var(--color-text-primary);
@@ -1499,4 +1523,12 @@ html[data-elt-theme="light"] .gl-damage-chip > span {
 
 html[data-elt-theme="light"] .gl-row-damage {
   color: var(--color-error-ink);
+}
+
+html[data-elt-theme="light"] .bg-face-down-surface .text-text-secondary {
+  color: var(--elt-face-down-ink);
+}
+
+html[data-elt-theme="light"] .bg-error.text-text-inverse {
+  color: #ffffff;
 }
