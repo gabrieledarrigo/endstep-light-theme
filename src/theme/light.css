@@ -1446,10 +1446,20 @@ html[data-elt-theme="light"] [data-turn][data-board-view] {
 }
 
 html[data-elt-theme="light"] [data-turn="mine"][data-board-view="own"] {
+  background-color: color-mix(
+    in srgb,
+    var(--color-void) 80%,
+    var(--elt-blade-opp-set)
+  );
   box-shadow: inset 0 -3px var(--color-accent);
 }
 
 html[data-elt-theme="light"] [data-turn="opp"][data-board-view="other"] {
+  background-color: color-mix(
+    in srgb,
+    var(--color-void) 80%,
+    var(--elt-blade-opp-set)
+  );
   box-shadow: inset 0 3px var(--color-stop-opp);
 }
 
