@@ -74,6 +74,39 @@ test.describe("Light theme", () => {
     );
     expect(keyColor).toBe("#f9f6f1");
   });
+
+  test("it tints the board half of the active player", async ({
+    page,
+    game,
+  }) => {
+    await page.goto(game.toString());
+
+    await page.getByTestId("game-root").waitFor();
+
+    const activeHalf = page.locator(
+      '[data-turn="mine"][data-board-view="own"], [data-turn="opp"][data-board-view="other"]',
+    );
+    const otherHalf = page.locator(
+      '[data-turn="mine"][data-board-view="other"], [data-turn="opp"][data-board-view="own"]',
+    );
+    await activeHalf.waitFor();
+
+    const toHex = (color: string) =>
+      "#" +
+      (color.match(/[\d.]+/g) ?? [])
+        .slice(0, 3)
+        .map(Number)
+        .map((channel) =>
+          color.startsWith("color(") ? channel * 255 : channel,
+        )
+        .map((channel) => Math.round(channel).toString(16).padStart(2, "0"))
+        .join("");
+    const backgroundOf = (half: typeof activeHalf) =>
+      half.evaluate((element) => getComputedStyle(element).backgroundColor);
+
+    expect(toHex(await backgroundOf(activeHalf))).toBe("#e2d9c8");
+    expect(toHex(await backgroundOf(otherHalf))).toBe("#ede7db");
+  });
 });
 
 test.describe("Contrast", () => {
